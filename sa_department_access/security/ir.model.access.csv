@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_sa_department_profile_user,sa.department.profile.user,model_sa_department_profile,base.group_user,1,0,0,0
+access_sa_department_profile_admin,sa.department.profile.admin,model_sa_department_profile,base.group_system,1,1,1,1
+access_sa_user_role_user,sa.user.role.user,model_sa_user_role,base.group_user,1,0,0,0
+access_sa_user_role_admin,sa.user.role.admin,model_sa_user_role,base.group_system,1,1,1,1
+access_res_users_dept_admin,res.users.dept.admin,base.model_res_users,sa_department_access.group_department_admin,1,1,1,0
+access_change_password_wizard_dept_admin,change.password.wizard.dept.admin,base.model_change_password_wizard,sa_department_access.group_department_admin,1,1,1,0
+access_change_password_user_dept_admin,change.password.user.dept.admin,base.model_change_password_user,sa_department_access.group_department_admin,1,1,1,0

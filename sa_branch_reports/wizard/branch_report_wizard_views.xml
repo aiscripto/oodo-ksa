@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sa_branch_report_wizard_form" model="ir.ui.view">
+        <field name="name">sa.branch.report.wizard.form</field>
+        <field name="model">sa.branch.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Branch Reports">
+                <group>
+                    <group>
+                        <field name="report_type"/>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="group_by"/>
+                    </group>
+                    <group>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="warehouse_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="product_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_view_screen" string="View Report (Screen &amp; Pivot)" type="object" class="btn-primary"/>
+                    <button name="action_export_xlsx" string="Download Excel (.xlsx)" type="object" class="btn-success"/>
+                    <button name="action_print_pdf" string="Print PDF" type="object" class="btn-secondary"/>
+                    <button string="Close" special="cancel" class="btn-light"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- 1. Stock Movement Views -->
+    <record id="view_sa_stock_movement_line_list" model="ir.ui.view">
+        <field name="name">sa.stock.movement.line.list</field>
+        <field name="model">sa.stock.movement.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="warehouse_id"/>
+                <field name="default_code"/>
+                <field name="product_id"/>
+                <field name="opening_qty" sum="Total Open Qty"/>
+                <field name="opening_value" sum="Total Open Val"/>
+                <field name="received_qty" sum="Total Recv Qty"/>
+                <field name="received_value" sum="Total Recv Val"/>
+                <field name="transfer_in_qty" sum="Total Trf In"/>
+                <field name="transfer_out_qty" sum="Total Trf Out"/>
+                <field name="sold_qty" sum="Total Sold Qty"/>
+                <field name="sold_value" sum="Total Sold Val"/>
+                <field name="adjustment_qty" optional="hide" sum="Total Adj Qty"/>
+                <field name="closing_qty" sum="Total Closing Qty"/>
+                <field name="closing_value" sum="Total Closing Val"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sa_stock_movement_line_pivot" model="ir.ui.view">
+        <field name="name">sa.stock.movement.line.pivot</field>
+        <field name="model">sa.stock.movement.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Stock Movement Analysis">
+                <field name="warehouse_id" type="row"/>
+                <field name="product_id" type="row"/>
+                <field name="opening_qty" type="measure"/>
+                <field name="received_qty" type="measure"/>
+                <field name="transfer_in_qty" type="measure"/>
+                <field name="transfer_out_qty" type="measure"/>
+                <field name="sold_qty" type="measure"/>
+                <field name="closing_qty" type="measure"/>
+                <field name="closing_value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_sa_stock_movement_line_search" model="ir.ui.view">
+        <field name="name">sa.stock.movement.line.search</field>
+        <field name="model">sa.stock.movement.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="warehouse_id"/>
+                <field name="product_id"/>
+                <field name="default_code"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_wh" string="Branch / Warehouse" context="{'group_by': 'warehouse_id'}"/>
+                    <filter name="group_prod" string="Product" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- 2. Stock Receipts Views -->
+    <record id="view_sa_stock_receipt_line_list" model="ir.ui.view">
+        <field name="name">sa.stock.receipt.line.list</field>
+        <field name="model">sa.stock.receipt.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="picking_id"/>
+                <field name="origin"/>
+                <field name="partner_id"/>
+                <field name="warehouse_id"/>
+                <field name="default_code"/>
+                <field name="product_id"/>
+                <field name="qty" sum="Total Qty"/>
+                <field name="unit_cost"/>
+                <field name="total_value" sum="Total Value"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sa_stock_receipt_line_pivot" model="ir.ui.view">
+        <field name="name">sa.stock.receipt.line.pivot</field>
+        <field name="model">sa.stock.receipt.line</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="warehouse_id" type="row"/>
+                <field name="product_id" type="row"/>
+                <field name="qty" type="measure"/>
+                <field name="total_value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_sa_stock_receipt_line_search" model="ir.ui.view">
+        <field name="name">sa.stock.receipt.line.search</field>
+        <field name="model">sa.stock.receipt.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="warehouse_id"/>
+                <field name="product_id"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_wh" string="To Warehouse" context="{'group_by': 'warehouse_id'}"/>
+                    <filter name="group_prod" string="Product" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- 3. Stock Transfers Views -->
+    <record id="view_sa_stock_transfer_line_list" model="ir.ui.view">
+        <field name="name">sa.stock.transfer.line.list</field>
+        <field name="model">sa.stock.transfer.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="picking_id"/>
+                <field name="origin"/>
+                <field name="from_warehouse_id"/>
+                <field name="to_warehouse_id"/>
+                <field name="default_code"/>
+                <field name="product_id"/>
+                <field name="qty" sum="Total Qty"/>
+                <field name="unit_cost"/>
+                <field name="total_value" sum="Total Value"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sa_stock_transfer_line_pivot" model="ir.ui.view">
+        <field name="name">sa.stock.transfer.line.pivot</field>
+        <field name="model">sa.stock.transfer.line</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="to_warehouse_id" type="row"/>
+                <field name="product_id" type="row"/>
+                <field name="qty" type="measure"/>
+                <field name="total_value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_sa_stock_transfer_line_search" model="ir.ui.view">
+        <field name="name">sa.stock.transfer.line.search</field>
+        <field name="model">sa.stock.transfer.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="from_warehouse_id"/>
+                <field name="to_warehouse_id"/>
+                <field name="product_id"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_to_wh" string="To Department / Warehouse" context="{'group_by': 'to_warehouse_id'}"/>
+                    <filter name="group_prod" string="Product" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- 4. Branch Sales & VAT Views -->
+    <record id="view_sa_branch_sales_line_list" model="ir.ui.view">
+        <field name="name">sa.branch.sales.line.list</field>
+        <field name="model">sa.branch.sales.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="move_id"/>
+                <field name="branch_name"/>
+                <field name="salesperson_id"/>
+                <field name="partner_id"/>
+                <field name="account_id"/>
+                <field name="default_code"/>
+                <field name="product_id"/>
+                <field name="qty" sum="Total Qty"/>
+                <field name="untaxed_amount" sum="Total Untaxed"/>
+                <field name="vat_amount" sum="Total VAT"/>
+                <field name="total_amount" sum="Total Incl. VAT"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sa_branch_sales_line_pivot" model="ir.ui.view">
+        <field name="name">sa.branch.sales.line.pivot</field>
+        <field name="model">sa.branch.sales.line</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="branch_name" type="row"/>
+                <field name="product_id" type="row"/>
+                <field name="qty" type="measure"/>
+                <field name="untaxed_amount" type="measure"/>
+                <field name="vat_amount" type="measure"/>
+                <field name="total_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_sa_branch_sales_line_search" model="ir.ui.view">
+        <field name="name">sa.branch.sales.line.search</field>
+        <field name="model">sa.branch.sales.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="branch_name"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="account_id"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_branch" string="Branch / Department" context="{'group_by': 'branch_name'}"/>
+                    <filter name="group_prod" string="Product" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+</odoo>

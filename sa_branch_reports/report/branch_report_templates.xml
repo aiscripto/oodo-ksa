@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_branch_landscape" model="report.paperformat">
+        <field name="name">Branch Report A4 Landscape</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">20</field>
+        <field name="margin_bottom">15</field>
+        <field name="margin_left">8</field>
+        <field name="margin_right">8</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">15</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_branch_xlsx" model="ir.actions.report">
+        <field name="name">Branch Report (Excel)</field>
+        <field name="model">sa.branch.report.wizard</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">sa_branch_reports.branch_report_xlsx</field>
+        <field name="report_file">SA_Branch_Report</field>
+        <field name="print_report_name">'Branch_Report_%s_%s' % (object.date_from, object.date_to)</field>
+    </record>
+
+    <record id="action_report_branch_pdf" model="ir.actions.report">
+        <field name="name">Branch Report (PDF)</field>
+        <field name="model">sa.branch.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sa_branch_reports.report_branch_pdf_document</field>
+        <field name="report_file">sa_branch_reports.report_branch_pdf_document</field>
+        <field name="paperformat_id" ref="paperformat_branch_landscape"/>
+        <field name="print_report_name">'Branch_Report_%s_%s' % (object.date_from, object.date_to)</field>
+    </record>
+
+    <template id="report_branch_pdf_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 11px;">
+                        <h3 style="margin-bottom: 4px;">
+                            <t t-if="o.report_type == 'stock_summary'">Stock Balance &amp; Movement Report</t>
+                            <t t-elif="o.report_type == 'stock_receipts'">Stock Receipts Detail Report</t>
+                            <t t-elif="o.report_type == 'stock_transfers'">Stock Transfers Detail Report</t>
+                            <t t-elif="o.report_type == 'sales_vat'">Branch Sales &amp; VAT Report</t>
+                            <t t-else="">Combined Branch Stock, Transfers &amp; Sales/VAT Report</t>
+                        </h3>
+                        <p style="color: #555; margin-bottom: 12px;">
+                            <strong>Company:</strong> <span t-field="o.company_id.name"/> |
+                            <strong>Period:</strong> <span t-field="o.date_from"/> to <span t-field="o.date_to"/>
+                        </p>
+
+                        <t t-if="o.report_type in ('stock_summary', 'combined')">
+                            <h4>1. Stock Balance &amp; Movement (Qty &amp; Value)</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Branch</th><th>SKU</th><th>Product</th>
+                                        <th class="text-end">Open Qty</th><th class="text-end">Open Val</th>
+                                        <th class="text-end">Recv Qty</th><th class="text-end">Recv Val</th>
+                                        <th class="text-end">Trf In</th><th class="text-end">Trf Out</th>
+                                        <th class="text-end">Sold Qty</th><th class="text-end">Sold Val</th>
+                                        <th class="text-end">Close Qty</th><th class="text-end">Close Val</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o.stock_line_ids" t-as="l">
+                                        <td><span t-field="l.warehouse_id.name"/></td>
+                                        <td><span t-field="l.default_code"/></td>
+                                        <td><span t-field="l.product_id.name"/></td>
+                                        <td class="text-end"><span t-esc="'%.2f' % l.opening_qty"/></td>
+                                        <td class="text-end"><span t-field="l.opening_value"/></td>
+                                        <td class="text-end"><span t-esc="'%.2f' % l.received_qty"/></td>
+                                        <td class="text-end"><span t-field="l.received_value"/></td>
+                                        <td class="text-end"><span t-esc="'%.2f' % l.transfer_in_qty"/></td>
+                                        <td class="text-end"><span t-esc="'%.2f' % l.transfer_out_qty"/></td>
+                                        <td class="text-end"><span t-esc="'%.2f' % l.sold_qty"/></td>
+                                        <td class="text-end"><span t-field="l.sold_value"/></td>
+                                        <td class="text-end"><strong><span t-esc="'%.2f' % l.closing_qty"/></strong></td>
+                                        <td class="text-end"><strong><span t-field="l.closing_value"/></strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <t t-if="o.report_type in ('stock_receipts', 'combined')">
+                            <h4 style="margin-top: 14px;">Stock Receipts (From Vendor)</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                    <tr><th>Date</th><th>Receipt</th><th>PO</th><th>From Vendor</th><th>To Warehouse</th><th>Product</th><th class="text-end">Qty</th><th class="text-end">Value</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o.receipt_line_ids" t-as="l">
+                                        <td><span t-field="l.date"/></td>
+                                        <td><span t-field="l.picking_id.name"/></td>
+                                        <td><span t-field="l.origin"/></td>
+                                        <td><span t-field="l.partner_id.name"/></td>
+                                        <td><span t-field="l.warehouse_id.name"/></td>
+                                        <td><span t-field="l.product_id.display_name"/></td>
+                                        <td class="text-end"><span t-esc="'%.2f' % l.qty"/></td>
+                                        <td class="text-end"><span t-field="l.total_value"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <t t-if="o.report_type in ('stock_transfers', 'combined')">
+                            <h4 style="margin-top: 14px;">Stock Transfers (From -&gt; To Department)</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                    <tr><th>Date</th><th>Transfer #</th><th>From</th><th>To Branch/Dept</th><th>Product</th><th class="text-end">Qty</th><th class="text-end">Value</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o.transfer_line_ids" t-as="l">
+                                        <td><span t-field="l.date"/></td>
+                                        <td><span t-field="l.picking_id.name"/></td>
+                                        <td><span t-field="l.from_location_name"/></td>
+                                        <td><span t-field="l.to_location_name"/></td>
+                                        <td><span t-field="l.product_id.display_name"/></td>
+                                        <td class="text-end"><span t-esc="'%.2f' % l.qty"/></td>
+                                        <td class="text-end"><span t-field="l.total_value"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <t t-if="o.report_type in ('sales_vat', 'combined')">
+                            <h4 style="margin-top: 14px;">Branch Sales &amp; VAT Detail</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                    <tr><th>Date</th><th>Invoice</th><th>Branch</th><th>Customer</th><th>Sales Account</th><th>Product</th><th class="text-end">Qty</th><th class="text-end">Untaxed</th><th class="text-end">VAT</th><th class="text-end">Total</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o.sales_line_ids" t-as="l">
+                                        <td><span t-field="l.date"/></td>
+                                        <td><span t-field="l.move_id.name"/></td>
+                                        <td><span t-field="l.branch_name"/></td>
+                                        <td><span t-field="l.partner_id.name"/></td>
+                                        <td><span t-field="l.account_id.display_name"/></td>
+                                        <td><span t-field="l.product_id.display_name"/></td>
+                                        <td class="text-end"><span t-esc="'%.2f' % l.qty"/></td>
+                                        <td class="text-end"><span t-field="l.untaxed_amount"/></td>
+                                        <td class="text-end"><span t-field="l.vat_amount"/></td>
+                                        <td class="text-end"><strong><span t-field="l.total_amount"/></strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sa_department_profile_list" model="ir.ui.view">
+        <field name="name">sa.department.profile.list</field>
+        <field name="model">sa.department.profile</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="company_id"/>
+                <field name="warehouse_id"/>
+                <field name="fiscal_position_id"/>
+                <field name="analytic_account_id"/>
+                <field name="restrict_department_access"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sa_department_profile_form" model="ir.ui.view">
+        <field name="name">sa.department.profile.form</field>
+        <field name="model">sa.department.profile</field>
+        <field name="arch" type="xml">
+            <form string="Department Profile">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="code"/>
+                            <field name="company_id"/>
+                            <field name="restrict_department_access"/>
+                        </group>
+                        <group>
+                            <field name="warehouse_id"/>
+                            <field name="allowed_warehouse_ids" widget="many2many_tags"/>
+                            <field name="fiscal_position_id"/>
+                            <field name="analytic_account_id"/>
+                            <field name="sale_journal_id"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sa_department_profile" model="ir.actions.act_window">
+        <field name="name">Department Profiles</field>
+        <field name="res_model">sa.department.profile</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_sa_user_role_list" model="ir.ui.view">
+        <field name="name">sa.user.role.list</field>
+        <field name="model">sa.user.role</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="allow_admin_assign"/>
+                <field name="restrict_department_access"/>
+                <field name="group_ids" widget="many2many_tags"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sa_user_role_form" model="ir.ui.view">
+        <field name="name">sa.user.role.form</field>
+        <field name="model">sa.user.role</field>
+        <field name="arch" type="xml">
+            <form string="User Role">
+                <header>
+                    <button name="action_apply_to_users" type="object" string="Apply Role to Assigned Users" class="btn-primary" groups="base.group_system"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="allow_admin_assign"/>
+                        <field name="restrict_department_access"/>
+                        <field name="description"/>
+                    </group>
+                    <notebook>
+                        <page string="Access Groups">
+                            <field name="group_ids"/>
+                        </page>
+                        <page string="Assigned Users">
+                            <field name="user_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="login"/>
+                                    <field name="sa_department_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sa_user_role" model="ir.actions.act_window">
+        <field name="name">User Roles</field>
+        <field name="res_model">sa.user.role</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Simplified Department Users List/Form for Company Admin -->
+    <record id="view_users_dept_admin_list" model="ir.ui.view">
+        <field name="name">res.users.dept.admin.list</field>
+        <field name="model">res.users</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="login"/>
+                <field name="sa_department_id"/>
+                <field name="sa_role_id"/>
+                <field name="company_id"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_users_dept_admin_form" model="ir.ui.view">
+        <field name="name">res.users.dept.admin.form</field>
+        <field name="model">res.users</field>
+        <field name="arch" type="xml">
+            <form string="Department User">
+                <header>
+                    <button name="%(base.change_password_wizard_action)d" type="action" string="Set / Change Password" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <field name="company_id" invisible="1"/>
+                    <group>
+                        <group string="User Identity">
+                            <field name="name"/>
+                            <field name="login" string="Email / Login"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Department &amp; Role">
+                            <field name="sa_department_id" required="1" domain="[('company_id', '=', company_id)]" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="sa_role_id" required="1" domain="[('allow_admin_assign', '=', True)]" options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sa_dept_admin_users" model="ir.actions.act_window">
+        <field name="name">Department Users</field>
+        <field name="res_model">res.users</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('share', '=', False), ('sa_department_id', '!=', False)]</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_users_dept_admin_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_users_dept_admin_form')})]"/>
+    </record>
+
+    <!-- Super-Admin menus under Settings -> Users -->
+    <menuitem id="menu_sa_department_profile"
+              name="Department Profiles"
+              parent="base.menu_users"
+              action="action_sa_department_profile"
+              sequence="20"
+              groups="base.group_system"/>
+
+    <menuitem id="menu_sa_user_role"
+              name="User Roles"
+              parent="base.menu_users"
+              action="action_sa_user_role"
+              sequence="25"
+              groups="base.group_system"/>
+
+    <!-- Dedicated Company Admin Workspace Menu -->
+    <menuitem id="menu_sa_dept_admin_root"
+              name="Department Users"
+              sequence="95"
+              groups="sa_department_access.group_department_admin,base.group_system"/>
+
+    <menuitem id="menu_sa_dept_admin_users"
+              name="Users"
+              parent="menu_sa_dept_admin_root"
+              action="action_sa_dept_admin_users"
+              sequence="10"
+              groups="sa_department_access.group_department_admin,base.group_system"/>
+
+    <menuitem id="menu_sa_dept_admin_profiles"
+              name="Departments (Read-Only)"
+              parent="menu_sa_dept_admin_root"
+              action="action_sa_department_profile"
+              sequence="20"
+              groups="sa_department_access.group_department_admin"/>
+
+    <menuitem id="menu_sa_dept_admin_roles"
+              name="Roles (Read-Only)"
+              parent="menu_sa_dept_admin_root"
+              action="action_sa_user_role"
+              sequence="30"
+              groups="sa_department_access.group_department_admin"/>
+</odoo>

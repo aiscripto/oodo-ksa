@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_users_view_form_dept_access" model="ir.ui.view">
+        <field name="name">res.users.form.dept.access</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="sale_stock.res_users_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='Warehouses']" position="after">
+                <group name="department_defaults" string="Department &amp; Role (Simple Setup)">
+                    <field name="sa_department_id"/>
+                    <field name="sa_role_id"/>
+                </group>
+                <group name="department_advanced" string="Advanced Department Overrides" groups="base.group_no_one">
+                    <field name="restrict_department_access"/>
+                    <field name="allowed_warehouse_ids" widget="many2many_tags"/>
+                    <field name="department_fiscal_position_id"/>
+                    <field name="department_analytic_account_id"/>
+                    <field name="department_sale_journal_id"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

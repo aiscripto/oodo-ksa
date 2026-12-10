@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_vat_xlsx" model="ir.actions.report">
+        <field name="name">VAT Analysis (Excel)</field>
+        <field name="model">sa.vat.analysis.wizard</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">sa_branch_reports.vat_analysis_xlsx</field>
+        <field name="report_file">SA_VAT_Analysis</field>
+        <field name="print_report_name">'VAT_Analysis_%s_%s' % (object.date_from, object.date_to)</field>
+    </record>
+
+    <record id="action_report_vat_pdf" model="ir.actions.report">
+        <field name="name">VAT Analysis (PDF)</field>
+        <field name="model">sa.vat.analysis.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sa_branch_reports.report_vat_pdf_document</field>
+        <field name="report_file">sa_branch_reports.report_vat_pdf_document</field>
+        <field name="paperformat_id" ref="paperformat_branch_landscape"/>
+        <field name="print_report_name">'VAT_Analysis_%s_%s' % (object.date_from, object.date_to)</field>
+    </record>
+
+    <template id="report_vat_pdf_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 11px;">
+                        <h3 style="margin-bottom: 4px;">VAT Analysis Report — Sales (Payable) vs Purchase (Receivable)</h3>
+                        <p style="color: #555; margin-bottom: 12px;">
+                            <strong>Company:</strong> <span t-field="o.company_id.name"/> |
+                            <strong>Period:</strong> <span t-field="o.date_from"/> to <span t-field="o.date_to"/>
+                        </p>
+
+                        <table class="table table-sm table-bordered" style="width: 70%; margin-bottom: 16px;">
+                            <thead>
+                                <tr>
+                                    <th>VAT Summary</th>
+                                    <th class="text-end">Taxable Base</th>
+                                    <th class="text-end">VAT Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>VAT on Sales (Output / Payable)</td>
+                                    <td class="text-end"><span t-field="o.total_sales_base"/></td>
+                                    <td class="text-end"><span t-field="o.total_sales_vat"/></td>
+                                </tr>
+                                <tr>
+                                    <td>VAT on Purchases (Input / Receivable)</td>
+                                    <td class="text-end"><span t-field="o.total_purchase_base"/></td>
+                                    <td class="text-end"><span t-field="o.total_purchase_vat"/></td>
+                                </tr>
+                                <tr class="table-active">
+                                    <td><strong>Net VAT Payable / (Receivable)</strong></td>
+                                    <td class="text-end">-</td>
+                                    <td class="text-end"><strong><span t-field="o.net_vat_payable"/></strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h4>1. Date-Wise VAT Breakdown</h4>
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th class="text-end">Docs</th>
+                                    <th class="text-end">Sales Base</th>
+                                    <th class="text-end">Sales VAT (Payable)</th>
+                                    <th class="text-end">Purchase Base</th>
+                                    <th class="text-end">Purchase VAT (Receivable)</th>
+                                    <th class="text-end">Net VAT</th>
+                                    <th class="text-end">Running Net</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.date_line_ids" t-as="l">
+                                    <td><span t-field="l.date"/></td>
+                                    <td class="text-end"><span t-field="l.doc_count"/></td>
+                                    <td class="text-end"><span t-field="l.sales_base"/></td>
+                                    <td class="text-end"><span t-field="l.sales_vat"/></td>
+                                    <td class="text-end"><span t-field="l.purchase_base"/></td>
+                                    <td class="text-end"><span t-field="l.purchase_vat"/></td>
+                                    <td class="text-end"><strong><span t-field="l.net_vat"/></strong></td>
+                                    <td class="text-end"><span t-field="l.cumulative_net_vat"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h4 style="margin-top: 14px;">2. Transaction Detail</h4>
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Date</th><th>Document</th><th>Branch</th><th>Partner</th><th>Tax</th><th>VAT Account</th>
+                                    <th class="text-end">Base</th><th class="text-end">Sales VAT</th><th class="text-end">Purchase VAT</th><th class="text-end">Net VAT</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.detail_line_ids" t-as="d">
+                                    <td><span t-field="d.date"/></td>
+                                    <td><span t-field="d.move_id.name"/></td>
+                                    <td><span t-field="d.branch_name"/></td>
+                                    <td><span t-field="d.partner_id.name"/></td>
+                                    <td><span t-field="d.tax_id.name"/></td>
+                                    <td><span t-field="d.account_id.display_name"/></td>
+                                    <td class="text-end"><span t-field="d.tax_base_amount"/></td>
+                                    <td class="text-end"><span t-field="d.sales_vat"/></td>
+                                    <td class="text-end"><span t-field="d.purchase_vat"/></td>
+                                    <td class="text-end"><strong><span t-field="d.net_vat"/></strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

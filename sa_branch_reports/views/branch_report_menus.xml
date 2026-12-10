@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_open_stock_summary_wiz" model="ir.actions.act_window">
+        <field name="name">Stock Balance &amp; Movement Report</field>
+        <field name="res_model">sa.branch.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'stock_summary'}</field>
+    </record>
+
+    <record id="action_open_stock_receipts_wiz" model="ir.actions.act_window">
+        <field name="name">Stock Receipts Report (From Vendor)</field>
+        <field name="res_model">sa.branch.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'stock_receipts'}</field>
+    </record>
+
+    <record id="action_open_stock_transfers_wiz" model="ir.actions.act_window">
+        <field name="name">Stock Transfers Report (To Branch)</field>
+        <field name="res_model">sa.branch.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'stock_transfers'}</field>
+    </record>
+
+    <record id="action_open_sales_vat_wiz" model="ir.actions.act_window">
+        <field name="name">Branch Sales &amp; VAT Report</field>
+        <field name="res_model">sa.branch.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'sales_vat'}</field>
+    </record>
+
+    <record id="action_open_combined_wiz" model="ir.actions.act_window">
+        <field name="name">Combined Branch Report (All-in-One)</field>
+        <field name="res_model">sa.branch.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'combined'}</field>
+    </record>
+
+    <record id="action_open_vat_analysis_wiz" model="ir.actions.act_window">
+        <field name="name">VAT Analysis (Sales vs Purchase)</field>
+        <field name="res_model">sa.vat.analysis.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Branch Reports Top-Level Menu -->
+    <menuitem id="menu_sa_branch_reports_root"
+              name="Branch Reports"
+              sequence="96"
+              groups="base.group_user"/>
+
+    <menuitem id="menu_sa_stock_summary_report"
+              name="Stock Balance &amp; Movement"
+              parent="menu_sa_branch_reports_root"
+              action="action_open_stock_summary_wiz"
+              sequence="10"/>
+
+    <menuitem id="menu_sa_stock_receipts_report"
+              name="Stock Receipts (From Vendor)"
+              parent="menu_sa_branch_reports_root"
+              action="action_open_stock_receipts_wiz"
+              sequence="20"/>
+
+    <menuitem id="menu_sa_stock_transfers_report"
+              name="Stock Transfers (To Branch)"
+              parent="menu_sa_branch_reports_root"
+              action="action_open_stock_transfers_wiz"
+              sequence="30"/>
+
+    <menuitem id="menu_sa_sales_vat_report"
+              name="Branch Sales &amp; VAT"
+              parent="menu_sa_branch_reports_root"
+              action="action_open_sales_vat_wiz"
+              sequence="40"/>
+
+    <menuitem id="menu_sa_combined_report"
+              name="Combined Executive Report"
+              parent="menu_sa_branch_reports_root"
+              action="action_open_combined_wiz"
+              sequence="50"/>
+
+    <menuitem id="menu_sa_vat_analysis_branch"
+              name="VAT Analysis (Payable vs Receivable)"
+              parent="menu_sa_branch_reports_root"
+              action="action_open_vat_analysis_wiz"
+              sequence="60"
+              groups="account.group_account_invoice,account.group_account_user"/>
+
+    <!-- Accounting -> Reporting Menu -->
+    <menuitem id="menu_sa_vat_analysis_accounting"
+              name="VAT Analysis (Payable vs Receivable)"
+              parent="account.menu_finance_reports"
+              action="action_open_vat_analysis_wiz"
+              sequence="35"
+              groups="account.group_account_invoice,account.group_account_user"/>
+</odoo>

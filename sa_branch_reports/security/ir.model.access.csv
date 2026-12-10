@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_sa_branch_report_wizard,sa.branch.report.wizard,model_sa_branch_report_wizard,base.group_user,1,1,1,1
+access_sa_stock_movement_line,sa.stock.movement.line,model_sa_stock_movement_line,base.group_user,1,1,1,1
+access_sa_stock_receipt_line,sa.stock.receipt.line,model_sa_stock_receipt_line,base.group_user,1,1,1,1
+access_sa_stock_transfer_line,sa.stock.transfer.line,model_sa_stock_transfer_line,base.group_user,1,1,1,1
+access_sa_branch_sales_line,sa.branch.sales.line,model_sa_branch_sales_line,base.group_user,1,1,1,1
+access_sa_vat_analysis_wizard,sa.vat.analysis.wizard,model_sa_vat_analysis_wizard,base.group_user,1,1,1,1
+access_sa_vat_date_line,sa.vat.date.line,model_sa_vat_date_line,base.group_user,1,1,1,1
+access_sa_vat_detail_line,sa.vat.detail.line,model_sa_vat_detail_line,base.group_user,1,1,1,1

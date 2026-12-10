@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sa_vat_analysis_wizard_form" model="ir.ui.view">
+        <field name="name">sa.vat.analysis.wizard.form</field>
+        <field name="model">sa.vat.analysis.wizard</field>
+        <field name="arch" type="xml">
+            <form string="VAT Analysis (Sales vs Purchase)">
+                <group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="tax_scope"/>
+                    </group>
+                    <group>
+                        <field name="warehouse_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_view_date_wise" string="View Date-Wise VAT" type="object" class="btn-primary"/>
+                    <button name="action_view_details" string="View Detailed Transactions" type="object" class="btn-secondary"/>
+                    <button name="action_export_xlsx" string="Download Excel (.xlsx)" type="object" class="btn-success"/>
+                    <button name="action_print_pdf" string="Print PDF" type="object" class="btn-secondary"/>
+                    <button string="Close" special="cancel" class="btn-light"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_sa_vat_date_line_list" model="ir.ui.view">
+        <field name="name">sa.vat.date.line.list</field>
+        <field name="model">sa.vat.date.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="doc_count" sum="Total Docs"/>
+                <field name="sales_base" sum="Total Sales Base"/>
+                <field name="sales_vat" sum="Total Sales VAT (Payable)"/>
+                <field name="purchase_base" sum="Total Purchase Base"/>
+                <field name="purchase_vat" sum="Total Purchase VAT (Receivable)"/>
+                <field name="net_vat" sum="Net VAT Payable / (Receivable)"/>
+                <field name="cumulative_net_vat"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sa_vat_date_line_pivot" model="ir.ui.view">
+        <field name="name">sa.vat.date.line.pivot</field>
+        <field name="model">sa.vat.date.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Date-Wise VAT Analysis">
+                <field name="date" interval="day" type="row"/>
+                <field name="sales_vat" type="measure"/>
+                <field name="purchase_vat" type="measure"/>
+                <field name="net_vat" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_sa_vat_detail_line_list" model="ir.ui.view">
+        <field name="name">sa.vat.detail.line.list</field>
+        <field name="model">sa.vat.detail.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="move_id"/>
+                <field name="move_type"/>
+                <field name="branch_name"/>
+                <field name="partner_id"/>
+                <field name="tax_id"/>
+                <field name="account_id"/>
+                <field name="tax_base_amount" sum="Total Base"/>
+                <field name="sales_vat" sum="Total Sales VAT"/>
+                <field name="purchase_vat" sum="Total Purchase VAT"/>
+                <field name="net_vat" sum="Net VAT"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sa_vat_detail_line_pivot" model="ir.ui.view">
+        <field name="name">sa.vat.detail.line.pivot</field>
+        <field name="model">sa.vat.detail.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Detailed VAT Analysis">
+                <field name="vat_type" type="col"/>
+                <field name="date" interval="day" type="row"/>
+                <field name="branch_name" type="row"/>
+                <field name="sales_vat" type="measure"/>
+                <field name="purchase_vat" type="measure"/>
+                <field name="net_vat" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_sa_vat_detail_line_search" model="ir.ui.view">
+        <field name="name">sa.vat.detail.line.search</field>
+        <field name="model">sa.vat.detail.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="move_id"/>
+                <field name="partner_id"/>
+                <field name="branch_name"/>
+                <field name="tax_id"/>
+                <filter name="filter_sale" string="Sales VAT (Output)" domain="[('vat_type', '=', 'sale')]"/>
+                <filter name="filter_purchase" string="Purchase VAT (Input)" domain="[('vat_type', '=', 'purchase')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_date" string="Date" context="{'group_by': 'date'}"/>
+                    <filter name="group_type" string="Sales vs Purchase" context="{'group_by': 'vat_type'}"/>
+                    <filter name="group_branch" string="Branch / Dept" context="{'group_by': 'branch_name'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+</odoo>
