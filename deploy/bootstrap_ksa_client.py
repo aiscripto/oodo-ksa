@@ -148,14 +148,22 @@ for item in branch_entries:
         b_code, b_label = [x.strip() for x in item.split(":", 1)]
     else:
         b_label = item
-        b_code = "".join(ch for ch in b_label.upper() if ch.isalpha())[:3] or "BRN"
+        b_code = "".join(ch for ch in b_label.upper() if ch.isalnum())[:5] or "BRN"
     b_code = b_code[:5].upper()
     wh_name = b_label if "Branch" in b_label or "Warehouse" in b_label else f"{b_label} Branch"
     dept_name = b_label if "Dept" in b_label else f"{b_label} Dept"
 
-    # Warehouse
-    b_wh = wh_env.search([("company_id", "=", company.id), "|", ("code", "=", b_code), ("name", "=", wh_name)], limit=1)
+    # Warehouse (avoid colliding on auto-generated short code for a different branch name)
+    b_wh = wh_env.search([("company_id", "=", company.id), ("name", "=", wh_name)], limit=1)
+    if not b_wh and ":" in item:
+        b_wh = wh_env.search([("company_id", "=", company.id), ("code", "=", b_code)], limit=1)
     if not b_wh:
+        candidate_code = b_code
+        idx = 2
+        while wh_env.search([("company_id", "=", company.id), ("code", "=", candidate_code)], limit=1):
+            candidate_code = f"{b_code[:4]}{idx}"[:5]
+            idx += 1
+        b_code = candidate_code
         b_wh = wh_env.create({"name": wh_name, "code": b_code, "company_id": company.id})
 
     # Branch Income & COGS Accounts

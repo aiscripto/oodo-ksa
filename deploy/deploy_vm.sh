@@ -45,7 +45,7 @@ if ! command -v wkhtmltopdf >/dev/null 2>&1; then
   TMP_DEB="/tmp/wkhtmltox.deb"
   curl -fsSL -o "${TMP_DEB}" \
     "https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-3/wkhtmltox_0.12.6.1-3.jammy_amd64.deb"
-  apt-get install -y -qq "${TMP_DEB}" || dpkg -i "${TMP_DEB}" && apt-get -f install -y -qq
+  apt-get install -y -qq "${TMP_DEB}" || { dpkg -i "${TMP_DEB}" || true; apt-get -f install -y -qq; }
   rm -f "${TMP_DEB}"
 fi
 
