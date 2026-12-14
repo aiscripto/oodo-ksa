@@ -61,6 +61,7 @@ if [[ ! -d "${ODOO_DIR}/odoo18" ]]; then
 fi
 
 mkdir -p "${ODOO_DIR}/oca_sources" "${ODOO_DIR}/oca_addons"
+chown -R "${ODOO_USER}:${ODOO_USER}" "${ODOO_DIR}/oca_sources" "${ODOO_DIR}/oca_addons"
 clone_oca_repo() {
   local repo="$1"
   local dest="${ODOO_DIR}/oca_sources/${repo}"
