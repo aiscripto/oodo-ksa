@@ -3,14 +3,20 @@ set -euo pipefail
 
 # Fresh Odoo 18 KSA Multi-Branch VM Deployment Installer (Ubuntu 24.04)
 # Usage:
-#   sudo DOMAIN=erp.client.com DB_NAME=ClientERP SA_COMPANY_NAME="Client Co" bash deploy_vm.sh
+#   curl -fsSL https://raw.githubusercontent.com/aiscripto/oodo-ksa/main/deploy/deploy_vm.sh | sudo env SA_COMPANY_NAME="Client Co" bash -s
 # Optional env vars:
+#   DOMAIN="erp.client.com"     (auto-detects erp.<vm-ip>.sslip.io if omitted)
+#   DB_NAME="ClientERP"
 #   SA_BRANCHES="JED:Jeddah,DMM:Dammam,MKH:Makkah,KHB:Khobar"
 #   SA_VAT_NUMBER="3XXXXXXXXXXXXXX"
 #   ADMIN_PASSWD="<strong-master-password>"
 #   KSA_REPO_URL="https://github.com/aiscripto/oodo-ksa.git"
 
-DOMAIN="${DOMAIN:-erp.localhost}"
+DOMAIN="${DOMAIN:-}"
+if [[ -z "${DOMAIN}" ]]; then
+  PUBLIC_IP="$(curl -4 -fsSL --max-time 5 https://api.ipify.org 2>/dev/null || curl -4 -fsSL --max-time 5 https://ifconfig.me 2>/dev/null || hostname -I | awk '{print $1}')"
+  DOMAIN="erp.${PUBLIC_IP//./-}.sslip.io"
+fi
 DB_NAME="${DB_NAME:-ClientERP}"
 SA_COMPANY_NAME="${SA_COMPANY_NAME:-SA Company}"
 SA_BRANCHES="${SA_BRANCHES:-JED:Jeddah,DMM:Dammam,MKH:Makkah,KHB:Khobar}"
@@ -25,6 +31,7 @@ if [[ "$(id -u)" -ne 0 ]]; then
   exit 1
 fi
 
+echo "==> Target Domain: ${DOMAIN} | DB: ${DB_NAME} | Company: ${SA_COMPANY_NAME}"
 echo "==> [1/7] Installing system packages, PostgreSQL, Python 3.12, wkhtmltopdf & Caddy"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq

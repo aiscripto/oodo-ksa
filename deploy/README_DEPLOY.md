@@ -8,16 +8,15 @@ This guide explains how to deploy all custom features (`sa_department_access` an
 
 ## Option 2 — Fresh Database + Full Deployment on a New Ubuntu 24.04 VM (Recommended)
 
-Run directly on the new Ubuntu 24.04 server as `root`:
+Run directly on the new Ubuntu 24.04 server (`DOMAIN` is optional — if omitted, the script auto-detects the VM public IP and configures `https://erp.<vm-ip>.sslip.io`):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/aiscripto/oodo-ksa/main/deploy/deploy_vm.sh -o deploy_vm.sh
-sudo DOMAIN=erp.newclient.com \
-     DB_NAME=ClientERP \
-     SA_COMPANY_NAME="New Client Co" \
-     SA_VAT_NUMBER="310000000000003" \
-     SA_BRANCHES="JED:Jeddah,DMM:Dammam,MKH:Makkah,KHB:Khobar" \
-     bash deploy_vm.sh
+curl -fsSL https://raw.githubusercontent.com/aiscripto/oodo-ksa/main/deploy/deploy_vm.sh | sudo env \
+  DB_NAME="ClientERP" \
+  SA_COMPANY_NAME="New Client Co" \
+  SA_VAT_NUMBER="310000000000003" \
+  SA_BRANCHES="JED:Jeddah,DMM:Dammam,MKH:Makkah,KHB:Khobar" \
+  bash -s
 ```
 
 What `deploy_vm.sh` sets up automatically:
