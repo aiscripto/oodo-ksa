@@ -51,6 +51,8 @@ fi
 
 echo "==> [2/7] Creating system user & PostgreSQL role: ${ODOO_USER}"
 id -u "${ODOO_USER}" >/dev/null 2>&1 || useradd -m -d "${ODOO_DIR}" -U -r -s /bin/bash "${ODOO_USER}"
+mkdir -p "${ODOO_DIR}"
+chown "${ODOO_USER}:${ODOO_USER}" "${ODOO_DIR}"
 su - postgres -c "psql -tAc \"SELECT 1 FROM pg_roles WHERE rolname='${ODOO_USER}'\" | grep -q 1 || createuser -s ${ODOO_USER}"
 
 echo "==> [3/7] Fetching Odoo 18, OCA addons & oodo-ksa"
