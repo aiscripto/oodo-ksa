@@ -103,6 +103,8 @@ done
 
 if [[ ! -d "${ODOO_DIR}/custom_addons_repo" ]]; then
   su - "${ODOO_USER}" -c "git clone ${KSA_REPO_URL} ${ODOO_DIR}/custom_addons_repo"
+else
+  su - "${ODOO_USER}" -c "git -C ${ODOO_DIR}/custom_addons_repo pull --ff-only"
 fi
 mkdir -p "${ODOO_DIR}/custom_addons"
 ln -sfn "${ODOO_DIR}/custom_addons_repo/sa_department_access" "${ODOO_DIR}/custom_addons/sa_department_access"
@@ -115,7 +117,7 @@ if [[ ! -d "${ODOO_DIR}/odoo-venv" ]]; then
 fi
 su - "${ODOO_USER}" -c "${ODOO_DIR}/odoo-venv/bin/pip install --upgrade pip wheel setuptools"
 su - "${ODOO_USER}" -c "${ODOO_DIR}/odoo-venv/bin/pip install -r ${ODOO_DIR}/odoo18/requirements.txt"
-su - "${ODOO_USER}" -c "${ODOO_DIR}/odoo-venv/bin/pip install rl-renderPM==4.0.3 xlsxwriter xlrd openpyxl"
+su - "${ODOO_USER}" -c "${ODOO_DIR}/odoo-venv/bin/pip install rl-renderPM==4.0.3 xlsxwriter xlrd openpyxl openupgradelib"
 
 echo "==> [5/7] Writing /etc/odoo18.conf, systemd service & Caddyfile"
 mkdir -p /var/log/odoo18 "${ODOO_DIR}/.local/share/Odoo"
