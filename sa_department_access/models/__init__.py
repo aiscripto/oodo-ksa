@@ -3,3 +3,4 @@ from . import stock_warehouse
 from . import res_users
 from . import sale_order
 from . import account_move
+from . import last_purchase_rate

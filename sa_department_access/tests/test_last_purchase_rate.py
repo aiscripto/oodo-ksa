@@ -1,0 +1,82 @@
+from odoo import fields
+from odoo.tests import TransactionCase, tagged
+
+
+@tagged("post_install", "-at_install", "sa_last_purchase_rate")
+class TestLastPurchaseRate(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.company = cls.env.company
+        cls.vendor_a = cls.env["res.partner"].create({"name": "Test Vendor A", "supplier_rank": 1})
+        cls.vendor_b = cls.env["res.partner"].create({"name": "Test Vendor B", "supplier_rank": 1})
+        cls.customer = cls.env["res.partner"].create({"name": "Test Customer", "customer_rank": 1})
+        cls.product = cls.env["product.product"].create({
+            "name": "LPR Test Valve",
+            "type": "consu",
+            "is_storable": True,
+            "standard_price": 4.0,
+            "list_price": 20.0,
+        })
+
+    def test_01_last_purchase_rate_on_po_return_and_sales(self):
+        # Older PO for Vendor A @ 10.0
+        po1 = self.env["purchase.order"].create({
+            "partner_id": self.vendor_a.id,
+            "date_order": "2026-12-01 10:00:00",
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_qty": 5.0, "price_unit": 10.0})],
+        })
+        po1.button_confirm()
+        po1.write({"date_approve": "2026-12-01 10:00:00"})
+
+        # Newer PO for Vendor A @ 12.50
+        po2 = self.env["purchase.order"].create({
+            "partner_id": self.vendor_a.id,
+            "date_order": "2026-12-10 10:00:00",
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_qty": 4.0, "price_unit": 12.5})],
+        })
+        po2.button_confirm()
+        po2.write({"date_approve": "2026-12-10 10:00:00"})
+
+        # Draft PO shows 12.50 last purchase rate
+        po3 = self.env["purchase.order"].create({
+            "partner_id": self.vendor_a.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_qty": 2.0, "price_unit": 13.0})],
+        })
+        self.assertAlmostEqual(po3.order_line[0].last_purchase_rate, 12.5)
+
+        # Standalone Purchase Return (Vendor Credit Note) auto-fills 12.50 and displays 12.50
+        refund = self.env["account.move"].create({
+            "move_type": "in_refund",
+            "partner_id": self.vendor_a.id,
+            "invoice_date": fields.Date.today(),
+            "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 1.0})],
+        })
+        rline = refund.invoice_line_ids[0]
+        self.assertAlmostEqual(rline.last_purchase_rate, 12.5)
+        self.assertAlmostEqual(rline.price_unit, 12.5)
+
+        # Vendor B has no own PO -> falls back to overall last purchase rate 12.50
+        refund_b = self.env["account.move"].create({
+            "move_type": "in_refund",
+            "partner_id": self.vendor_b.id,
+            "invoice_date": fields.Date.today(),
+            "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 1.0})],
+        })
+        self.assertAlmostEqual(refund_b.invoice_line_ids[0].price_unit, 12.5)
+
+        # Sales Order & Restricted Branch Salesman can read last_purchase_rate cleanly
+        profile = self.env["sa.department.profile"].search([("company_id", "=", self.company.id), ("restrict_department_access", "=", True)], limit=1)
+        role = self.env["sa.user.role"].search([("name", "=", "Department Salesman")], limit=1)
+        if profile and role:
+            salesman = self.env["res.users"].create({
+                "name": "LPR Salesman",
+                "login": "lpr_salesman_test",
+                "sa_department_id": profile.id,
+                "sa_role_id": role.id,
+            })
+            so = self.env["sale.order"].with_user(salesman).create({
+                "partner_id": self.customer.id,
+                "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 1.0})],
+            })
+            self.assertAlmostEqual(so.order_line[0].last_purchase_rate, 12.5)
