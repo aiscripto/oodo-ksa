@@ -8,9 +8,11 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_unit']" position="after">
                 <field name="last_purchase_rate" optional="show"/>
+                <field name="last_sale_rate" optional="show" column_invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//form//field[@name='price_unit']" position="after">
                 <field name="last_purchase_rate" readonly="1"/>
+                <field name="last_sale_rate" readonly="1" invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
             </xpath>
         </field>
     </record>
@@ -27,7 +29,7 @@
         </field>
     </record>
 
-    <!-- Show Last Purchase Rate on Sales Order Lines -->
+    <!-- Show Last Purchase Rate and Last Sale Rate on Sales Order Lines -->
     <record id="view_sale_order_form_last_purchase_rate" model="ir.ui.view">
         <field name="name">sale.order.form.last.purchase.rate</field>
         <field name="model">sale.order</field>
@@ -35,6 +37,7 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='order_line']//list//field[@name='price_unit']" position="after">
                 <field name="last_purchase_rate" optional="show"/>
+                <field name="last_sale_rate" optional="show"/>
             </xpath>
         </field>
     </record>

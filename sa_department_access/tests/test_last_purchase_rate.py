@@ -80,3 +80,20 @@ class TestLastPurchaseRate(TransactionCase):
                 "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 1.0})],
             })
             self.assertAlmostEqual(so.order_line[0].last_purchase_rate, 12.5)
+
+        # Customer Invoice posted @ 22.0 with 10% discount -> net 19.80
+        inv1 = self.env["account.move"].create({
+            "move_type": "out_invoice",
+            "partner_id": self.customer.id,
+            "invoice_date": fields.Date.today(),
+            "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 1.0, "price_unit": 22.0, "discount": 10.0})],
+        })
+        inv1.action_post()
+
+        inv2 = self.env["account.move"].create({
+            "move_type": "out_invoice",
+            "partner_id": self.customer.id,
+            "invoice_date": fields.Date.today(),
+            "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 1.0, "price_unit": 25.0})],
+        })
+        self.assertAlmostEqual(inv2.invoice_line_ids[0].last_sale_rate, 19.8)
