@@ -11,6 +11,7 @@
         "views/res_users_views.xml",
         "views/stock_warehouse_views.xml",
         "views/last_purchase_rate_views.xml",
+        "views/stock_in_hand_views.xml",
     ],
     "installable": True,
     "license": "LGPL-3",

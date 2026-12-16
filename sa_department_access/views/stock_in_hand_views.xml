@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Customer Invoices / Vendor Bills / Credit Notes -->
+    <record id="view_move_form_stock_in_hand" model="ir.ui.view">
+        <field name="name">account.move.form.stock.in.hand</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='product_id']" position="attributes">
+                <attribute name="context">{'show_stock_in_hand': True, 'stock_fiscal_position_id': parent.fiscal_position_id, 'stock_company_id': parent.company_id}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='quantity']" position="before">
+                <field name="stock_in_hand" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']//form//field[@name='quantity']" position="before">
+                <field name="stock_in_hand" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 2. Sales Orders / Quotations -->
+    <record id="view_sale_order_form_stock_in_hand" model="ir.ui.view">
+        <field name="name">sale.order.form.stock.in.hand</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_template_id']" position="attributes">
+                <attribute name="context">{
+                    'partner_id': parent.partner_id,
+                    'quantity': product_uom_qty,
+                    'pricelist': parent.pricelist_id,
+                    'uom': product_uom,
+                    'company_id': parent.company_id,
+                    'default_list_price': price_unit,
+                    'default_uom_id': product_uom,
+                    'show_stock_in_hand': True,
+                    'stock_warehouse_id': parent.warehouse_id,
+                    'stock_company_id': parent.company_id
+                }</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_id']" position="attributes">
+                <attribute name="context">{
+                    'partner_id': parent.partner_id,
+                    'quantity': product_uom_qty,
+                    'pricelist': parent.pricelist_id,
+                    'uom': product_uom,
+                    'company_id': parent.company_id,
+                    'default_lst_price': price_unit,
+                    'default_uom_id': product_uom,
+                    'show_stock_in_hand': True,
+                    'stock_warehouse_id': parent.warehouse_id,
+                    'stock_company_id': parent.company_id
+                }</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_uom_qty']" position="before">
+                <field name="stock_in_hand" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 3. Purchase Orders / RFQs -->
+    <record id="view_purchase_order_form_stock_in_hand" model="ir.ui.view">
+        <field name="name">purchase.order.form.stock.in.hand</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_id']" position="attributes">
+                <attribute name="context">{
+                    'partner_id': partner_id,
+                    'quantity': product_qty,
+                    'company_id': parent.company_id,
+                    'show_stock_in_hand': True,
+                    'stock_picking_type_id': parent.picking_type_id,
+                    'stock_company_id': parent.company_id
+                }</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_qty']" position="before">
+                <field name="stock_in_hand" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 4. Inventory Pickings / Transfers / Receipts / Deliveries -->
+    <record id="view_picking_form_stock_in_hand" model="ir.ui.view">
+        <field name="name">stock.picking.form.stock.in.hand</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_id']" position="attributes">
+                <attribute name="context">{
+                    'default_is_storable': True,
+                    'show_stock_in_hand': True,
+                    'stock_location_id': parent.location_id,
+                    'stock_picking_type_id': parent.picking_type_id,
+                    'stock_company_id': parent.company_id
+                }</attribute>
+            </xpath>
+            <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_uom_qty']" position="before">
+                <field name="stock_in_hand" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

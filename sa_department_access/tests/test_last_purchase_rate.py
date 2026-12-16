@@ -97,3 +97,17 @@ class TestLastPurchaseRate(TransactionCase):
             "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 1.0, "price_unit": 25.0})],
         })
         self.assertAlmostEqual(inv2.invoice_line_ids[0].last_sale_rate, 19.8)
+
+        # Stock in Hand in dropdown name_search and line fields
+        wh = self.env["stock.warehouse"].search([("company_id", "=", self.company.id)], order="id", limit=1)
+        self.env["stock.quant"].with_context(inventory_mode=True).create({
+            "product_id": self.product.id,
+            "location_id": wh.lot_stock_id.id,
+            "inventory_quantity": 17.0,
+        }).action_apply_inventory()
+        matches = self.env["product.product"].with_context(
+            show_stock_in_hand=True, stock_warehouse_id=wh.id, stock_company_id=self.company.id
+        ).name_search("LPR Test Valve")
+        self.assertTrue(any("[Stock: 17" in lbl for _id, lbl in matches))
+        self.assertNotIn("[Stock:", self.product.display_name)
+        self.assertAlmostEqual(inv2.invoice_line_ids[0].stock_in_hand, 17.0)
