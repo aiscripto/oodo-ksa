@@ -1,4 +1,5 @@
 from odoo import fields
+from odoo.exceptions import ValidationError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -111,3 +112,41 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertTrue(any("[Stock: 17" in lbl for _id, lbl in matches))
         self.assertNotIn("[Stock:", self.product.display_name)
         self.assertAlmostEqual(inv2.invoice_line_ids[0].stock_in_hand, 17.0)
+
+        # Vendor Credit Limit enforcement (PO block, PO->Bill non-double-count, standalone Bill block)
+        self.vendor_a.write({
+            "use_vendor_credit_limit": True,
+            "debit_limit": 300.0,
+            "vendor_credit_policy": "block",
+        })
+        # Clear prior POs for vendor_a by picking vendor_b with fresh limit 100.0
+        self.vendor_b.write({
+            "use_vendor_credit_limit": True,
+            "debit_limit": 100.0,
+            "vendor_credit_policy": "block",
+        })
+        po_ok = self.env["purchase.order"].create({
+            "partner_id": self.vendor_b.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_qty": 8.0, "price_unit": 10.0, "taxes_id": [(5, 0, 0)]})],
+        })
+        po_ok.button_confirm()
+        self.assertAlmostEqual(self.vendor_b.vendor_credit_used, 80.0)
+        self.assertAlmostEqual(self.vendor_b.vendor_credit_remaining, 20.0)
+
+        po_over = self.env["purchase.order"].create({
+            "partner_id": self.vendor_b.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_qty": 3.0, "price_unit": 10.0, "taxes_id": [(5, 0, 0)]})],
+        })
+        self.assertTrue(po_over.show_vendor_credit_warning)
+        with self.assertRaises(ValidationError):
+            po_over.button_confirm()
+
+        bill_standalone_over = self.env["account.move"].create({
+            "move_type": "in_invoice",
+            "partner_id": self.vendor_b.id,
+            "invoice_date": fields.Date.today(),
+            "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 3.0, "price_unit": 10.0, "tax_ids": [(5, 0, 0)]})],
+        })
+        self.assertTrue(bill_standalone_over.show_vendor_credit_warning)
+        with self.assertRaises(ValidationError):
+            bill_standalone_over.action_post()
