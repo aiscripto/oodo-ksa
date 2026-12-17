@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Vendor Credit Limit on Partner Accounting Tab -->
+    <!-- Customer & Vendor Credit Limits on Partner Accounting Tab -->
     <record id="view_partner_form_vendor_credit_limit" model="ir.ui.view">
         <field name="name">res.partner.form.vendor.credit.limit</field>
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="base.view_partner_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//group[@name='credit_limits']" position="attributes">
+                <attribute name="string">Customer Credit Limit</attribute>
+                <attribute name="invisible">0</attribute>
+            </xpath>
+            <xpath expr="//group[@name='credit_limits']//div[hasclass('o_row')]" position="after">
+                <field name="credit_to_invoice"/>
+                <field name="customer_credit_used"/>
+                <field name="customer_credit_policy" invisible="not use_partner_credit_limit"/>
+                <field name="customer_credit_remaining" invisible="not use_partner_credit_limit"/>
+            </xpath>
             <xpath expr="//group[@name='credit_limits']" position="after">
                 <group string="Vendor Credit Limit"
                        name="vendor_credit_limits"
@@ -42,7 +52,22 @@
         </field>
     </record>
 
-    <!-- Alert Banner on Vendor Bill -->
+    <!-- Alert Banner on Sales Order -->
+    <record id="view_sale_order_form_customer_credit_limit" model="ir.ui.view">
+        <field name="name">sale.order.form.customer.credit.limit</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="after">
+                <field name="show_customer_credit_warning" invisible="1"/>
+                <div class="alert alert-danger mb-2" role="alert" invisible="not show_customer_credit_warning">
+                    <field name="customer_credit_limit_warning" readonly="1" nolabel="1"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Alert Banners on Invoices & Vendor Bills -->
     <record id="view_move_form_vendor_credit_limit" model="ir.ui.view">
         <field name="name">account.move.form.vendor.credit.limit</field>
         <field name="model">account.move</field>
@@ -50,8 +75,12 @@
         <field name="arch" type="xml">
             <xpath expr="//div[@name='button_box']" position="after">
                 <field name="show_vendor_credit_warning" invisible="1"/>
+                <field name="show_customer_credit_warning" invisible="1"/>
                 <div class="alert alert-danger mb-2" role="alert" invisible="not show_vendor_credit_warning">
                     <field name="vendor_credit_warning" readonly="1" nolabel="1"/>
+                </div>
+                <div class="alert alert-danger mb-2" role="alert" invisible="not show_customer_credit_warning">
+                    <field name="customer_credit_limit_warning" readonly="1" nolabel="1"/>
                 </div>
             </xpath>
         </field>

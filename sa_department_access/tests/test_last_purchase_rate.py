@@ -150,3 +150,37 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertTrue(bill_standalone_over.show_vendor_credit_warning)
         with self.assertRaises(ValidationError):
             bill_standalone_over.action_post()
+
+        # Customer Credit Limit enforcement (SO block, standalone Invoice block)
+        cust2 = self.env["res.partner"].create({
+            "name": "Credit Limited Customer",
+            "customer_rank": 1,
+            "use_partner_credit_limit": True,
+            "credit_limit": 100.0,
+            "customer_credit_policy": "block",
+        })
+        so_ok = self.env["sale.order"].create({
+            "partner_id": cust2.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 4.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]})],
+        })
+        so_ok.action_confirm()
+        self.assertAlmostEqual(cust2.customer_credit_used, 80.0)
+        self.assertAlmostEqual(cust2.customer_credit_remaining, 20.0)
+
+        so_over = self.env["sale.order"].create({
+            "partner_id": cust2.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 2.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]})],
+        })
+        self.assertTrue(so_over.show_customer_credit_warning)
+        with self.assertRaises(ValidationError):
+            so_over.action_confirm()
+
+        inv_over = self.env["account.move"].create({
+            "move_type": "out_invoice",
+            "partner_id": cust2.id,
+            "invoice_date": fields.Date.today(),
+            "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 2.0, "price_unit": 20.0, "tax_ids": [(5, 0, 0)]})],
+        })
+        self.assertTrue(inv_over.show_customer_credit_warning)
+        with self.assertRaises(ValidationError):
+            inv_over.action_post()

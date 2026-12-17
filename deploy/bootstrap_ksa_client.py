@@ -76,6 +76,7 @@ if sale_tax and not company.account_sale_tax_id:
     company.account_sale_tax_id = sale_tax
 if purch_tax and not company.account_purchase_tax_id:
     company.account_purchase_tax_id = purch_tax
+company.account_use_credit_limit = True
 
 acc_env = env["account.account"].with_company(company)
 base_sales_acc = (
