@@ -62,7 +62,18 @@ def _format_name_search_with_stock(records, results):
     for rec_id, label in results:
         p = prod_map.get(rec_id)
         if p and p.is_storable:
-            qty = p.free_qty if use_free_qty else p.qty_available
+            if use_free_qty:
+                if p._name == "product.template":
+                    qty = sum(
+                        p.product_variant_ids.sudo()
+                        .with_company(company)
+                        .with_context(**stock_ctx)
+                        .mapped("free_qty")
+                    )
+                else:
+                    qty = p.free_qty
+            else:
+                qty = p.qty_available
             uom_name = p.uom_id.name or ""
             qty_str = f"{qty:g}"
             suffix = f" [{tag_label}: {qty_str} {uom_name}]" if uom_name else f" [{tag_label}: {qty_str}]"

@@ -250,6 +250,10 @@ class TestLastPurchaseRate(TransactionCase):
             show_stock_in_hand=True, stock_use_free_qty=True, stock_location_id=store_1.id, stock_company_id=self.company.id
         ).name_search("LPR Test Valve")
         self.assertTrue(any("[Free: 3" in lbl for _id, lbl in free_matches))
+        tmpl_free_matches = self.env["product.template"].with_context(
+            show_stock_in_hand=True, stock_use_free_qty=True, stock_location_id=store_1.id, stock_company_id=self.company.id
+        ).name_search("LPR Test Valve")
+        self.assertTrue(any("[Free: 3" in lbl for _id, lbl in tmpl_free_matches))
 
         # SO whose delivery picks from Store-2 & Store-1 shows both once in Delivery Slip table, not duplicated in Note or Invoice
         so_multi = self.env["sale.order"].create({
