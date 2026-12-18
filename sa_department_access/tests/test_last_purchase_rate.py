@@ -185,7 +185,7 @@ class TestLastPurchaseRate(TransactionCase):
         with self.assertRaises(ValidationError):
             inv_over.action_post()
 
-    def test_04_store_location_note_and_routing(self):
+    def test_04_sale_location_on_delivery_not_invoice(self):
         warehouse = self.env["stock.warehouse"].search([("company_id", "=", self.company.id)], limit=1)
         store_1 = self.env["stock.location"].create({
             "name": "Store-1",
@@ -200,33 +200,10 @@ class TestLastPurchaseRate(TransactionCase):
         self.env["stock.quant"]._update_available_quantity(self.product, store_1, 5.0)
         self.env["stock.quant"]._update_available_quantity(self.product, store_2, 3.0)
 
-        # Direct Customer Invoice with Store-1 selected
-        inv = self.env["account.move"].create({
-            "move_type": "out_invoice",
-            "partner_id": self.customer.id,
-            "invoice_date": fields.Date.today(),
-            "store_location_id": store_1.id,
-            "narration": "<p>Payment due on receipt.</p>",
-            "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 1.0, "price_unit": 20.0, "tax_ids": [(5, 0, 0)]})],
-        })
-        self.assertAlmostEqual(inv.invoice_line_ids[0].stock_in_hand, 5.0)
-        self.assertIn("Store / Bin:", inv.narration)
-        self.assertIn("Store-1", inv.narration)
-        self.assertIn("Payment due on receipt.", inv.narration)
+        # Ensure account.move does not have store_location_id
+        self.assertNotIn("store_location_id", self.env["account.move"]._fields)
 
-        # Updating store_location_id replaces store name cleanly without losing user text
-        inv.write({"store_location_id": store_2.id})
-        self.assertAlmostEqual(inv.invoice_line_ids[0].stock_in_hand, 3.0)
-        self.assertIn("Store-2", inv.narration)
-        self.assertNotIn("Store-1", inv.narration)
-        self.assertIn("Payment due on receipt.", inv.narration)
-
-        # Clearing store_location_id removes only Store / Bin line
-        inv.write({"store_location_id": False})
-        self.assertNotIn("Store / Bin:", inv.narration)
-        self.assertIn("Payment due on receipt.", inv.narration)
-
-        # Sales Order with Store-1 selected routes delivery and copies store to Invoice Notes
+        # Sales Order with Store-1 selected updates Stock in Hand, routes Delivery, and keeps Invoice clean
         so = self.env["sale.order"].create({
             "partner_id": self.customer.id,
             "warehouse_id": warehouse.id,
@@ -235,15 +212,21 @@ class TestLastPurchaseRate(TransactionCase):
         })
         self.assertAlmostEqual(so.order_line[0].stock_in_hand, 5.0)
         so.action_confirm()
-        self.assertEqual(so.picking_ids.move_ids[0].location_id, store_1)
-        so.picking_ids.move_ids[0].quantity = 2.0
-        so.picking_ids.button_validate()
-        so_inv = so._create_invoices()
-        self.assertEqual(so_inv.store_location_id, store_1)
-        self.assertIn("Store / Bin:", so_inv.narration)
-        self.assertIn("Store-1", so_inv.narration)
+        picking1 = so.picking_ids[0]
+        self.assertEqual(picking1.location_id, store_1)
+        self.assertEqual(picking1.move_ids[0].location_id, store_1)
+        self.assertEqual(picking1.sale_location_display, "Store-1")
+        picking1.move_ids[0].quantity = 2.0
+        picking1.button_validate()
 
-        # SO without store_location_id whose delivery picks from Store-2 & Store-1
+        html1, _ = self.env["ir.actions.report"]._render_qweb_html("stock.report_deliveryslip", picking1.ids)
+        self.assertIn("Sale Location", html1.decode("utf-8"))
+        self.assertIn("Store-1", html1.decode("utf-8"))
+
+        so_inv = so._create_invoices()
+        self.assertFalse(so_inv.narration)
+
+        # SO whose delivery picks from Store-2 & Store-1 shows both on Delivery Slip, not Invoice
         so_multi = self.env["sale.order"].create({
             "partner_id": self.customer.id,
             "warehouse_id": warehouse.id,
@@ -276,6 +259,6 @@ class TestLastPurchaseRate(TransactionCase):
             },
         ])
         picking.button_validate()
+        self.assertEqual(picking.sale_location_display, "Store-2, Store-1")
         multi_inv = so_multi._create_invoices()
-        self.assertIn("Store-2", multi_inv.narration)
-        self.assertIn("Store-1", multi_inv.narration)
+        self.assertFalse(multi_inv.narration)

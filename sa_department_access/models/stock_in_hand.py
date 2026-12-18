@@ -102,7 +102,6 @@ class AccountMoveLine(models.Model):
         "move_id.company_id",
         "move_id.fiscal_position_id",
         "move_id.invoice_user_id",
-        "move_id.store_location_id",
         "display_type",
     )
     def _compute_stock_in_hand(self):
@@ -127,7 +126,6 @@ class AccountMoveLine(models.Model):
                 company,
                 warehouse_id=wh_id,
                 fiscal_position_id=move.fiscal_position_id.id if move.fiscal_position_id else False,
-                location_id=move.store_location_id.id if move.store_location_id else False,
             )
             line.stock_in_hand = line.product_id.sudo().with_company(company).with_context(**stock_ctx).qty_available
 
