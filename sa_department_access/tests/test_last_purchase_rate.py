@@ -184,3 +184,98 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertTrue(inv_over.show_customer_credit_warning)
         with self.assertRaises(ValidationError):
             inv_over.action_post()
+
+    def test_04_store_location_note_and_routing(self):
+        warehouse = self.env["stock.warehouse"].search([("company_id", "=", self.company.id)], limit=1)
+        store_1 = self.env["stock.location"].create({
+            "name": "Store-1",
+            "usage": "internal",
+            "location_id": warehouse.lot_stock_id.id,
+        })
+        store_2 = self.env["stock.location"].create({
+            "name": "Store-2",
+            "usage": "internal",
+            "location_id": warehouse.lot_stock_id.id,
+        })
+        self.env["stock.quant"]._update_available_quantity(self.product, store_1, 5.0)
+        self.env["stock.quant"]._update_available_quantity(self.product, store_2, 3.0)
+
+        # Direct Customer Invoice with Store-1 selected
+        inv = self.env["account.move"].create({
+            "move_type": "out_invoice",
+            "partner_id": self.customer.id,
+            "invoice_date": fields.Date.today(),
+            "store_location_id": store_1.id,
+            "narration": "<p>Payment due on receipt.</p>",
+            "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 1.0, "price_unit": 20.0, "tax_ids": [(5, 0, 0)]})],
+        })
+        self.assertAlmostEqual(inv.invoice_line_ids[0].stock_in_hand, 5.0)
+        self.assertIn("Store / Bin:", inv.narration)
+        self.assertIn("Store-1", inv.narration)
+        self.assertIn("Payment due on receipt.", inv.narration)
+
+        # Updating store_location_id replaces store name cleanly without losing user text
+        inv.write({"store_location_id": store_2.id})
+        self.assertAlmostEqual(inv.invoice_line_ids[0].stock_in_hand, 3.0)
+        self.assertIn("Store-2", inv.narration)
+        self.assertNotIn("Store-1", inv.narration)
+        self.assertIn("Payment due on receipt.", inv.narration)
+
+        # Clearing store_location_id removes only Store / Bin line
+        inv.write({"store_location_id": False})
+        self.assertNotIn("Store / Bin:", inv.narration)
+        self.assertIn("Payment due on receipt.", inv.narration)
+
+        # Sales Order with Store-1 selected routes delivery and copies store to Invoice Notes
+        so = self.env["sale.order"].create({
+            "partner_id": self.customer.id,
+            "warehouse_id": warehouse.id,
+            "store_location_id": store_1.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 2.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]})],
+        })
+        self.assertAlmostEqual(so.order_line[0].stock_in_hand, 5.0)
+        so.action_confirm()
+        self.assertEqual(so.picking_ids.move_ids[0].location_id, store_1)
+        so.picking_ids.move_ids[0].quantity = 2.0
+        so.picking_ids.button_validate()
+        so_inv = so._create_invoices()
+        self.assertEqual(so_inv.store_location_id, store_1)
+        self.assertIn("Store / Bin:", so_inv.narration)
+        self.assertIn("Store-1", so_inv.narration)
+
+        # SO without store_location_id whose delivery picks from Store-2 & Store-1
+        so_multi = self.env["sale.order"].create({
+            "partner_id": self.customer.id,
+            "warehouse_id": warehouse.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 2.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]})],
+        })
+        so_multi.action_confirm()
+        picking = so_multi.picking_ids[0]
+        move = picking.move_ids[0]
+        move.move_line_ids.unlink()
+        self.env["stock.move.line"].create([
+            {
+                "move_id": move.id,
+                "picking_id": picking.id,
+                "product_id": self.product.id,
+                "product_uom_id": self.product.uom_id.id,
+                "location_id": store_2.id,
+                "location_dest_id": picking.location_dest_id.id,
+                "quantity": 1.0,
+                "company_id": self.company.id,
+            },
+            {
+                "move_id": move.id,
+                "picking_id": picking.id,
+                "product_id": self.product.id,
+                "product_uom_id": self.product.uom_id.id,
+                "location_id": store_1.id,
+                "location_dest_id": picking.location_dest_id.id,
+                "quantity": 1.0,
+                "company_id": self.company.id,
+            },
+        ])
+        picking.button_validate()
+        multi_inv = so_multi._create_invoices()
+        self.assertIn("Store-2", multi_inv.narration)
+        self.assertIn("Store-1", multi_inv.narration)

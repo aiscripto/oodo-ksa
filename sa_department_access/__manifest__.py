@@ -1,8 +1,8 @@
 {
     "name": "SA Department Access & Defaults",
-    "version": "18.0.1.7.0",
+    "version": "18.0.1.8.0",
     "category": "Sales/Accounting",
-    "summary": "3-tier Super-Admin / Company Admin / Department User governance, roles, warehouse isolation, last purchase/sale rate, stock in hand, vendor/customer credit limits, and Prepared By printouts",
+    "summary": "3-tier Super-Admin / Company Admin / Department User governance, roles, warehouse isolation, last purchase/sale rate, stock in hand, store/bin invoice notes, vendor/customer credit limits, and Prepared By printouts",
     "depends": ["sale_stock", "account", "analytic", "purchase", "l10n_gcc_invoice"],
     "data": [
         "security/ir_rule.xml",
@@ -14,6 +14,7 @@
         "views/stock_in_hand_views.xml",
         "views/vendor_credit_limit_views.xml",
         "views/report_prepared_by_views.xml",
+        "views/store_location_note_views.xml",
     ],
     "installable": True,
     "license": "LGPL-3",

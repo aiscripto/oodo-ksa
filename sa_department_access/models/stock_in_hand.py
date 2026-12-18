@@ -102,6 +102,7 @@ class AccountMoveLine(models.Model):
         "move_id.company_id",
         "move_id.fiscal_position_id",
         "move_id.invoice_user_id",
+        "move_id.store_location_id",
         "display_type",
     )
     def _compute_stock_in_hand(self):
@@ -126,6 +127,7 @@ class AccountMoveLine(models.Model):
                 company,
                 warehouse_id=wh_id,
                 fiscal_position_id=move.fiscal_position_id.id if move.fiscal_position_id else False,
+                location_id=move.store_location_id.id if move.store_location_id else False,
             )
             line.stock_in_hand = line.product_id.sudo().with_company(company).with_context(**stock_ctx).qty_available
 
@@ -139,7 +141,7 @@ class SaleOrderLine(models.Model):
         digits="Product Unit of Measure",
     )
 
-    @api.depends("product_id", "order_id.company_id", "order_id.warehouse_id", "display_type")
+    @api.depends("product_id", "order_id.company_id", "order_id.warehouse_id", "order_id.store_location_id", "display_type")
     def _compute_stock_in_hand(self):
         for line in self:
             if not line.product_id or not line.product_id.is_storable or line.display_type in ("line_section", "line_note"):
@@ -151,6 +153,7 @@ class SaleOrderLine(models.Model):
                 self.env,
                 company,
                 warehouse_id=order.warehouse_id.id if order.warehouse_id else False,
+                location_id=order.store_location_id.id if order.store_location_id else False,
             )
             line.stock_in_hand = line.product_id.sudo().with_company(company).with_context(**stock_ctx).qty_available
 
