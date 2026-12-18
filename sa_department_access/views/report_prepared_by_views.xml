@@ -11,7 +11,7 @@
                     <strong style="white-space:nowrap">Prepared By:</strong>
                 </div>
                 <div class="col-2">
-                    <span t-out="o.create_uid.sudo().name"/>
+                    <span t-out="o._get_prepared_by_name()"/>
                 </div>
                 <div class="col-2 text-end">
                     <strong style="white-space:nowrap">: أعدت بواسطة</strong>
@@ -28,7 +28,7 @@
         <xpath expr="//div[@id='informations']" position="inside">
             <div class="col" t-if="o.create_uid" name="prepared_by">
                 <strong>Prepared By</strong>
-                <div t-out="o.create_uid.sudo().name"/>
+                <div t-out="o._get_prepared_by_name()"/>
             </div>
         </xpath>
     </template>
@@ -66,7 +66,7 @@
         <xpath expr="//div[@id='informations']" position="inside">
             <div t-if="o.create_uid" class="col col-3 mw-100 mb-2" name="div_prepared_by">
                 <strong>Prepared By</strong>
-                <div t-out="o.create_uid.sudo().name" class="m-0"/>
+                <div t-out="o._get_prepared_by_name()" class="m-0"/>
             </div>
         </xpath>
     </template>
@@ -75,7 +75,7 @@
         <xpath expr="//div[@id='informations']" position="inside">
             <div t-if="o.create_uid" class="col" name="div_prepared_by">
                 <strong>Prepared By</strong>
-                <div t-out="o.create_uid.sudo().name"/>
+                <div t-out="o._get_prepared_by_name()"/>
             </div>
         </xpath>
     </template>
