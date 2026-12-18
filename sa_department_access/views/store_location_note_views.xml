@@ -32,5 +32,43 @@
                 <div t-out="o.sale_location_display" class="m-0"/>
             </div>
         </xpath>
+
+        <!-- Per-line Pick From column (not done deliveries) -->
+        <xpath expr="//table[@name='stock_move_table']//thead//th[@name='th_sm_product']" position="after">
+            <th name="th_sm_pick_from" t-if="o.picking_type_code == 'outgoing'"><strong>Pick From</strong></th>
+        </xpath>
+        <xpath expr="//table[@name='stock_move_table']//tbody//tr/td[1]" position="after">
+            <td name="td_sm_pick_from" t-if="o.picking_type_code == 'outgoing'">
+                <span t-out="o._get_move_pick_from_label(move)"/>
+            </td>
+        </xpath>
+
+        <!-- Per-line Pick From column (done deliveries) -->
+        <xpath expr="//table[@name='stock_move_line_table']//thead//th[@name='th_sml_product']" position="after">
+            <th name="th_sml_pick_from" t-if="o.picking_type_code == 'outgoing'">Pick From</th>
+        </xpath>
+
+        <!-- Print Delivery Note (including Pick From details) on Delivery Slip PDF -->
+        <xpath expr="//div[@t-if='not o.signature']" position="before">
+            <div t-if="not is_html_empty(o.note)" name="delivery_note" class="mt-3">
+                <span t-field="o.note"/>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="stock_report_delivery_has_serial_move_line_pick_from" inherit_id="stock.stock_report_delivery_has_serial_move_line">
+        <xpath expr="//td[1]" position="after">
+            <td name="td_sml_pick_from_serial" t-if="move_line.picking_id.picking_type_code == 'outgoing'">
+                <span t-out="move_line.picking_id._get_location_pick_label(move_line.location_id)"/>
+            </td>
+        </xpath>
+    </template>
+
+    <template id="stock_report_delivery_aggregated_move_lines_pick_from" inherit_id="stock.stock_report_delivery_aggregated_move_lines">
+        <xpath expr="//tr/td[1]" position="after">
+            <td name="td_sml_pick_from" t-if="o.picking_type_code == 'outgoing'">
+                <span t-esc="aggregated_lines[line].get('pick_from', '')"/>
+            </td>
+        </xpath>
     </template>
 </odoo>
