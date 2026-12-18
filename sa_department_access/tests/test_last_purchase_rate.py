@@ -218,19 +218,19 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertEqual(picking1.sale_location_display, "Store-1")
         picking1.move_ids[0].quantity = 2.0
         picking1.button_validate()
-        self.assertIn("Pick From:", picking1.note or "")
-        self.assertIn("Store-1", picking1.note or "")
+        self.assertFalse(picking1.note)
 
         html1, _ = self.env["ir.actions.report"]._render_qweb_html("stock.report_deliveryslip", picking1.ids)
         html1_str = html1.decode("utf-8")
         self.assertIn("Sale Location", html1_str)
         self.assertIn("Pick From", html1_str)
+        self.assertEqual(html1_str.count("Pick From"), 1)
         self.assertIn("Store-1", html1_str)
 
         so_inv = so._create_invoices()
         self.assertFalse(so_inv.narration)
 
-        # SO whose delivery picks from Store-2 & Store-1 shows both on Delivery Note & Slip, not Invoice
+        # SO whose delivery picks from Store-2 & Store-1 shows both once in Delivery Slip table, not duplicated in Note or Invoice
         so_multi = self.env["sale.order"].create({
             "partner_id": self.customer.id,
             "warehouse_id": warehouse.id,
@@ -265,13 +265,12 @@ class TestLastPurchaseRate(TransactionCase):
         ])
         picking.button_validate()
         self.assertEqual(picking.sale_location_display, "Store-2, Store-1")
-        self.assertIn("Pick From:", picking.note or "")
-        self.assertIn("Store-2", picking.note or "")
-        self.assertIn("Store-1", picking.note or "")
+        self.assertNotIn("Pick From:", picking.note or "")
         self.assertIn("Handle with care.", picking.note or "")
         multi_slip, _ = self.env["ir.actions.report"]._render_qweb_html("stock.report_deliveryslip", picking.ids)
         multi_slip_str = multi_slip.decode("utf-8")
-        self.assertIn("Store-2 (1", multi_slip_str)
-        self.assertIn("Store-1 (1", multi_slip_str)
+        self.assertEqual(multi_slip_str.count("Pick From"), 1)
+        self.assertEqual(multi_slip_str.count("Store-2 (1"), 1)
+        self.assertEqual(multi_slip_str.count("Store-1 (1"), 1)
         multi_inv = so_multi._create_invoices()
         self.assertFalse(multi_inv.narration)

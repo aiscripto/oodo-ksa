@@ -1,15 +1,4 @@
-import re
-
-from markupsafe import Markup, escape
-
 from odoo import api, fields, models
-from odoo.tools import is_html_empty
-
-
-PICK_FROM_NOTE_RE = re.compile(
-    r"<p[^>]*>\s*(?:<strong[^>]*>)?\s*Pick\s+From\s*:\s*(?:</strong>)?.*?</p>",
-    re.IGNORECASE | re.DOTALL,
-)
 
 
 def _format_sale_location_label(location):
@@ -73,61 +62,6 @@ def _extract_delivery_sale_locations(picking):
     if picking.location_id and picking.location_id.usage == "internal":
         return picking.location_id
     return picking.env["stock.location"]
-
-
-def _build_pick_from_lines(picking):
-    """Build per-product Pick From strings for an outgoing picking."""
-    lines = []
-    for move in picking.move_ids.sorted("id"):
-        if move.state == "cancel" or not move.product_id:
-            continue
-        loc_qtys = {}
-        move_lines = move.move_line_ids.sorted("id").filtered(
-            lambda ml: ml.location_id.usage == "internal"
-            and (ml.quantity > 0 or picking.state in ("assigned", "partially_available", "done"))
-        )
-        for ml in move_lines:
-            qty = ml.product_uom_id._compute_quantity(ml.quantity, move.product_uom)
-            loc_qtys[ml.location_id] = loc_qtys.get(ml.location_id, 0.0) + qty
-
-        if not loc_qtys and move.location_id.usage == "internal":
-            loc_qtys[move.location_id] = move.quantity or move.product_uom_qty
-
-        if not loc_qtys:
-            continue
-
-        uom_name = (move.product_uom.name if move.product_uom else "") or ""
-        loc_parts = []
-        for loc, qty in loc_qtys.items():
-            label = _format_sale_location_label(loc)
-            if not label:
-                continue
-            if qty:
-                qty_str = f"{qty:g} {uom_name}".strip()
-                loc_parts.append(f"{label} ({qty_str})")
-            else:
-                loc_parts.append(label)
-        if loc_parts:
-            lines.append(f"{move.product_id.display_name}: {', '.join(loc_parts)}")
-    return lines
-
-
-def _upsert_pick_from_note(existing_html, pick_lines):
-    """Insert or replace the Pick From paragraph in picking.note without touching manual notes."""
-    raw_body = "" if is_html_empty(existing_html) else str(existing_html)
-    if not pick_lines:
-        if raw_body and PICK_FROM_NOTE_RE.search(raw_body):
-            cleaned = PICK_FROM_NOTE_RE.sub("", raw_body).strip()
-            return cleaned or False
-        return existing_html
-
-    joined = Markup("<br/>").join(escape(line) for line in pick_lines)
-    note_p = str(Markup("<p><strong>Pick From:</strong><br/>%s</p>") % joined)
-    if raw_body and PICK_FROM_NOTE_RE.search(raw_body):
-        return PICK_FROM_NOTE_RE.sub(lambda _match: note_p, raw_body, count=1)
-    if raw_body:
-        return f"{raw_body}{note_p}"
-    return note_p
 
 
 class SaleOrder(models.Model):
@@ -237,38 +171,6 @@ class StockPicking(models.Model):
             return _format_sale_location_label(move.location_id)
         return ""
 
-    def _sync_pick_from_note(self):
-        if self.env.context.get("_skip_pick_from_note_sync"):
-            return
-        for picking in self.filtered(lambda p: p.picking_type_code == "outgoing" and p.state != "cancel"):
-            pick_lines = _build_pick_from_lines(picking)
-            if not pick_lines:
-                continue
-            new_note = _upsert_pick_from_note(picking.note, pick_lines)
-            if new_note != picking.note:
-                picking.with_context(_skip_pick_from_note_sync=True).write({"note": new_note})
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        pickings = super().create(vals_list)
-        pickings._sync_pick_from_note()
-        return pickings
-
-    def action_confirm(self):
-        res = super().action_confirm()
-        self._sync_pick_from_note()
-        return res
-
-    def action_assign(self):
-        res = super().action_assign()
-        self._sync_pick_from_note()
-        return res
-
-    def _action_done(self):
-        res = super()._action_done()
-        self._sync_pick_from_note()
-        return res
-
 
 class StockMoveLine(models.Model):
     _inherit = "stock.move.line"
@@ -294,26 +196,3 @@ class StockMoveLine(models.Model):
                 _format_loc_qty_pairs(loc_map, line_vals["product_uom"]) if loc_map else ""
             )
         return aggregated_move_lines
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        lines = super().create(vals_list)
-        if not self.env.context.get("_skip_pick_from_note_sync"):
-            lines.mapped("picking_id")._sync_pick_from_note()
-        return lines
-
-    def write(self, vals):
-        old_pickings = self.mapped("picking_id")
-        res = super().write(vals)
-        if not self.env.context.get("_skip_pick_from_note_sync") and any(
-            k in vals for k in ("location_id", "quantity", "picking_id", "state")
-        ):
-            (old_pickings | self.mapped("picking_id"))._sync_pick_from_note()
-        return res
-
-    def unlink(self):
-        pickings = self.mapped("picking_id")
-        res = super().unlink()
-        if not self.env.context.get("_skip_pick_from_note_sync"):
-            pickings._sync_pick_from_note()
-        return res
