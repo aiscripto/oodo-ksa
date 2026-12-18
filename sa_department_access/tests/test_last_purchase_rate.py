@@ -230,6 +230,27 @@ class TestLastPurchaseRate(TransactionCase):
         so_inv = so._create_invoices()
         self.assertFalse(so_inv.narration)
 
+        # Multi-line draft SO deducts earlier line quantities from Free to Use across lines
+        so_draft = self.env["sale.order"].create({
+            "partner_id": self.customer.id,
+            "warehouse_id": warehouse.id,
+            "store_location_id": store_1.id,
+            "order_line": [
+                (0, 0, {"product_id": self.product.id, "product_uom_qty": 1.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]}),
+                (0, 0, {"product_id": self.product.id, "product_uom_qty": 1.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]}),
+                (0, 0, {"product_id": self.product.id, "product_uom_qty": 1.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]}),
+            ],
+        })
+        # store_1 started with 5.0 and 2.0 were delivered above -> 3.0 free
+        self.assertAlmostEqual(so_draft.order_line[0].stock_in_hand, 3.0)
+        self.assertAlmostEqual(so_draft.order_line[1].stock_in_hand, 2.0)
+        self.assertAlmostEqual(so_draft.order_line[2].stock_in_hand, 1.0)
+        # Sales dropdown uses Free to Use ([Free: 3 Units])
+        free_matches = self.env["product.product"].with_context(
+            show_stock_in_hand=True, stock_use_free_qty=True, stock_location_id=store_1.id, stock_company_id=self.company.id
+        ).name_search("LPR Test Valve")
+        self.assertTrue(any("[Free: 3" in lbl for _id, lbl in free_matches))
+
         # SO whose delivery picks from Store-2 & Store-1 shows both once in Delivery Slip table, not duplicated in Note or Invoice
         so_multi = self.env["sale.order"].create({
             "partner_id": self.customer.id,

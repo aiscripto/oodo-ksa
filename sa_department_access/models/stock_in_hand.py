@@ -56,14 +56,16 @@ def _format_name_search_with_stock(records, results):
     prods = records.sudo().browse(ids).with_company(company).with_context(**stock_ctx)
     prod_map = {p.id: p for p in prods}
 
+    use_free_qty = bool(ctx.get("stock_use_free_qty"))
+    tag_label = "Free" if use_free_qty else "Stock"
     formatted = []
     for rec_id, label in results:
         p = prod_map.get(rec_id)
         if p and p.is_storable:
-            qty = p.qty_available
+            qty = p.free_qty if use_free_qty else p.qty_available
             uom_name = p.uom_id.name or ""
             qty_str = f"{qty:g}"
-            suffix = f" [Stock: {qty_str} {uom_name}]" if uom_name else f" [Stock: {qty_str}]"
+            suffix = f" [{tag_label}: {qty_str} {uom_name}]" if uom_name else f" [{tag_label}: {qty_str}]"
             formatted.append((rec_id, f"{label}{suffix}"))
         else:
             formatted.append((rec_id, label))
@@ -99,9 +101,14 @@ class AccountMoveLine(models.Model):
 
     @api.depends(
         "product_id",
+        "move_id.state",
+        "move_id.move_type",
         "move_id.company_id",
         "move_id.fiscal_position_id",
         "move_id.invoice_user_id",
+        "move_id.invoice_line_ids.product_id",
+        "move_id.invoice_line_ids.quantity",
+        "move_id.invoice_line_ids.product_uom_id",
         "display_type",
     )
     def _compute_stock_in_hand(self):
@@ -127,19 +134,49 @@ class AccountMoveLine(models.Model):
                 warehouse_id=wh_id,
                 fiscal_position_id=move.fiscal_position_id.id if move.fiscal_position_id else False,
             )
-            line.stock_in_hand = line.product_id.sudo().with_company(company).with_context(**stock_ctx).qty_available
+            prod = line.product_id.sudo().with_company(company).with_context(**stock_ctx)
+            if move.move_type == "out_invoice":
+                free = prod.free_qty
+                if move.state == "draft" and not line.sale_line_ids:
+                    prior_qty = 0.0
+                    base_uom = line.product_id.uom_id
+                    for sibling in move.invoice_line_ids:
+                        if sibling == line:
+                            break
+                        if (
+                            sibling.display_type == "product"
+                            and sibling.product_id == line.product_id
+                            and not sibling.sale_line_ids
+                        ):
+                            uom = sibling.product_uom_id or base_uom
+                            prior_qty += uom._compute_quantity(sibling.quantity, base_uom, raise_if_failure=False)
+                    free = max(0.0, free - prior_qty)
+                line.stock_in_hand = free
+            else:
+                line.stock_in_hand = prod.qty_available
 
 
 class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
 
     stock_in_hand = fields.Float(
-        string="Stock in Hand",
+        string="Free to Use",
         compute="_compute_stock_in_hand",
         digits="Product Unit of Measure",
     )
 
-    @api.depends("product_id", "order_id.company_id", "order_id.warehouse_id", "order_id.store_location_id", "display_type")
+    @api.depends(
+        "product_id",
+        "order_id.state",
+        "order_id.company_id",
+        "order_id.warehouse_id",
+        "order_id.store_location_id",
+        "order_id.order_line.product_id",
+        "order_id.order_line.product_uom_qty",
+        "order_id.order_line.product_uom",
+        "order_id.order_line.sequence",
+        "display_type",
+    )
     def _compute_stock_in_hand(self):
         for line in self:
             if not line.product_id or not line.product_id.is_storable or line.display_type in ("line_section", "line_note"):
@@ -153,7 +190,18 @@ class SaleOrderLine(models.Model):
                 warehouse_id=order.warehouse_id.id if order.warehouse_id else False,
                 location_id=order.store_location_id.id if order.store_location_id else False,
             )
-            line.stock_in_hand = line.product_id.sudo().with_company(company).with_context(**stock_ctx).qty_available
+            free = line.product_id.sudo().with_company(company).with_context(**stock_ctx).free_qty
+            if order.state in ("draft", "sent"):
+                prior_qty = 0.0
+                base_uom = line.product_id.uom_id
+                for sibling in order.order_line:
+                    if sibling == line:
+                        break
+                    if not sibling.display_type and sibling.product_id == line.product_id:
+                        uom = sibling.product_uom or base_uom
+                        prior_qty += uom._compute_quantity(sibling.product_uom_qty, base_uom, raise_if_failure=False)
+                free = max(0.0, free - prior_qty)
+            line.stock_in_hand = free
 
 
 class PurchaseOrderLine(models.Model):
