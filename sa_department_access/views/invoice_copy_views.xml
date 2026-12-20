@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_copy_invoice" model="ir.ui.view">
+        <field name="name">account.move.form.copy.invoice</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header//button[@name='action_reverse']" position="after">
+                <button name="action_copy_invoice"
+                        string="Copy"
+                        type="object"
+                        icon="fa-copy"
+                        groups="account.group_account_invoice"
+                        invisible="not id or move_type not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund')"
+                        help="Create a new draft copy of this invoice/bill with the same items and get the next running number on Confirm."/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_server_copy_invoices" model="ir.actions.server">
+        <field name="name">Copy Invoice / Bill</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_view_types">list</field>
+        <field name="groups_id" eval="[(4, ref('account.group_account_invoice'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_copy_invoice()</field>
+    </record>
+</odoo>
