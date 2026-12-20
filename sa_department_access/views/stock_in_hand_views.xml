@@ -35,7 +35,7 @@
                     'default_uom_id': product_uom,
                     'show_stock_in_hand': True,
                     'stock_use_free_qty': True,
-                    'stock_location_id': parent.store_location_id,
+                    'stock_location_id': line_location_id or parent.store_location_id,
                     'stock_warehouse_id': parent.warehouse_id,
                     'stock_company_id': parent.company_id
                 }</attribute>
@@ -51,13 +51,13 @@
                     'default_uom_id': product_uom,
                     'show_stock_in_hand': True,
                     'stock_use_free_qty': True,
-                    'stock_location_id': parent.store_location_id,
+                    'stock_location_id': line_location_id or parent.store_location_id,
                     'stock_warehouse_id': parent.warehouse_id,
                     'stock_company_id': parent.company_id
                 }</attribute>
             </xpath>
-            <xpath expr="//field[@name='order_line']//list//field[@name='product_uom_qty']" position="before">
-                <field name="stock_in_hand" string="Free to Use" optional="show"/>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_template_id']" position="after">
+                <field name="stock_in_hand" string="On Hand" optional="show"/>
             </xpath>
         </field>
     </record>

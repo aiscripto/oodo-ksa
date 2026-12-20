@@ -171,18 +171,20 @@ class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
 
     stock_in_hand = fields.Float(
-        string="Free to Use",
+        string="On Hand",
         compute="_compute_stock_in_hand",
         digits="Product Unit of Measure",
     )
 
     @api.depends(
         "product_id",
+        "line_location_id",
         "order_id.state",
         "order_id.company_id",
         "order_id.warehouse_id",
         "order_id.store_location_id",
         "order_id.order_line.product_id",
+        "order_id.order_line.line_location_id",
         "order_id.order_line.product_uom_qty",
         "order_id.order_line.product_uom",
         "order_id.order_line.sequence",
@@ -195,11 +197,16 @@ class SaleOrderLine(models.Model):
                 continue
             order = line.order_id
             company = order.company_id or self.env.company
+            effective_loc = (
+                line.line_location_id
+                or order.store_location_id
+                or (order.warehouse_id.lot_stock_id if order.warehouse_id else False)
+            )
             stock_ctx = _resolve_stock_context(
                 self.env,
                 company,
                 warehouse_id=order.warehouse_id.id if order.warehouse_id else False,
-                location_id=order.store_location_id.id if order.store_location_id else False,
+                location_id=effective_loc.id if effective_loc else False,
             )
             free = line.product_id.sudo().with_company(company).with_context(**stock_ctx).free_qty
             if order.state in ("draft", "sent"):
@@ -209,6 +216,18 @@ class SaleOrderLine(models.Model):
                     if sibling == line:
                         break
                     if not sibling.display_type and sibling.product_id == line.product_id:
+                        sib_loc = (
+                            sibling.line_location_id
+                            or order.store_location_id
+                            or (order.warehouse_id.lot_stock_id if order.warehouse_id else False)
+                        )
+                        if effective_loc and sib_loc and effective_loc != sib_loc:
+                            if not (
+                                effective_loc.parent_path
+                                and sib_loc.parent_path
+                                and sib_loc.parent_path.startswith(effective_loc.parent_path)
+                            ):
+                                continue
                         uom = sibling.product_uom or base_uom
                         prior_qty += uom._compute_quantity(sibling.product_uom_qty, base_uom, raise_if_failure=False)
                 free = max(0.0, free - prior_qty)

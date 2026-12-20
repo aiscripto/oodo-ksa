@@ -29,15 +29,41 @@
         </field>
     </record>
 
-    <!-- Show Last Purchase Rate and Last Sale Rate on Sales Order Lines -->
+    <!-- Show LPR, LSR, Cost, MR % and standardized headers on Sales Order Lines -->
     <record id="view_sale_order_form_last_purchase_rate" model="ir.ui.view">
         <field name="name">sale.order.form.last.purchase.rate</field>
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']//list//field[@name='name']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_uom_qty']" position="attributes">
+                <attribute name="string">Quantity</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_uom'][not(@column_invisible)]" position="attributes">
+                <attribute name="string">UOM</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_packaging_qty']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_packaging_id']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='price_unit']" position="attributes">
+                <attribute name="string">Unit Price</attribute>
+            </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='price_unit']" position="after">
-                <field name="last_purchase_rate" optional="show"/>
-                <field name="last_sale_rate" optional="show"/>
+                <field name="last_purchase_rate" string="LPR" optional="show"/>
+                <field name="last_sale_rate" string="LSR" optional="show"/>
+                <field name="line_cost" string="Cost" optional="show"/>
+                <field name="line_margin_percent" string="MR %" widget="percentage" optional="hide"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='tax_id']" position="attributes">
+                <attribute name="string">Taxes</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='discount']" position="attributes">
+                <attribute name="optional">hide</attribute>
             </xpath>
         </field>
     </record>

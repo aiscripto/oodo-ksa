@@ -90,10 +90,36 @@ class SaleOrder(models.Model):
 class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
 
+    line_location_id = fields.Many2one(
+        "stock.location",
+        string="Location",
+        compute="_compute_line_location_id",
+        store=True,
+        readonly=False,
+        check_company=True,
+        domain="[('usage', '=', 'internal'), '|', ('warehouse_id', '=', parent.warehouse_id), ('warehouse_id', '=', False)]",
+        help="Source store/bin location for this line. Updates On Hand quantity and routes delivery from this location.",
+    )
+
+    @api.depends("order_id.store_location_id", "order_id.warehouse_id", "display_type")
+    def _compute_line_location_id(self):
+        for line in self:
+            if line.display_type in ("line_section", "line_note"):
+                line.line_location_id = False
+                continue
+            if line.order_id.store_location_id:
+                line.line_location_id = line.order_id.store_location_id
+            elif line.order_id.warehouse_id and (
+                not line.line_location_id
+                or line.line_location_id.warehouse_id != line.order_id.warehouse_id
+            ):
+                line.line_location_id = line.order_id.warehouse_id.lot_stock_id
+
     def _prepare_procurement_values(self, group_id=False):
         values = super()._prepare_procurement_values(group_id)
-        if self.order_id.store_location_id:
-            values["store_location_id"] = self.order_id.store_location_id
+        target_loc = self.line_location_id or self.order_id.store_location_id
+        if target_loc:
+            values["store_location_id"] = target_loc
         return values
 
 

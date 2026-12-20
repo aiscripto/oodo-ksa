@@ -326,3 +326,15 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertIn('name="partner_invoice_id"', arch)
         self.assertIn('name="partner_shipping_id"', arch)
         self.assertIn('string="Branch"', arch)
+        for expected_col in ('string="On Hand"', 'string="UOM"', 'string="LPR"', 'string="LSR"', 'string="Cost"', 'string="MR %"', 'string="Location"', 'string="Unit Price"', 'string="Taxes"'):
+            self.assertIn(expected_col, arch)
+
+        # Verify Cost & MR % calculation on SO line
+        self.product.with_company(self.company).standard_price = 10.0
+        so_line_test = self.env["sale.order"].create({
+            "partner_id": cust.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 2.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]})],
+        })
+        line = so_line_test.order_line[0]
+        self.assertAlmostEqual(line.line_cost, 10.0)
+        self.assertAlmostEqual(line.line_margin_percent, 0.5)

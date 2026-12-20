@@ -355,15 +355,59 @@ class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
 
     last_purchase_rate = fields.Float(
-        string="Last Purchase Rate",
+        string="LPR",
         compute="_compute_last_purchase_rate",
         digits="Product Price",
     )
     last_sale_rate = fields.Float(
-        string="Last Sale Rate",
+        string="LSR",
         compute="_compute_last_sale_rate",
         digits="Product Price",
     )
+    line_cost = fields.Float(
+        string="Cost",
+        compute="_compute_line_cost_and_margin",
+        digits="Product Price",
+    )
+    line_margin_percent = fields.Float(
+        string="MR %",
+        compute="_compute_line_cost_and_margin",
+        digits=(16, 4),
+    )
+
+    @api.depends(
+        "product_id",
+        "product_uom",
+        "product_uom_qty",
+        "price_subtotal",
+        "order_id.currency_id",
+        "order_id.company_id",
+        "order_id.date_order",
+        "display_type",
+    )
+    def _compute_line_cost_and_margin(self):
+        for line in self:
+            if not line.product_id or line.display_type in ("line_section", "line_note"):
+                line.line_cost = 0.0
+                line.line_margin_percent = 0.0
+                continue
+            order = line.order_id
+            company = order.company_id or self.env.company
+            cost = line.product_id.sudo().with_company(company).standard_price or 0.0
+            prod_uom = line.product_id.uom_id
+            line_uom = line.product_uom or prod_uom
+            if prod_uom and line_uom and prod_uom != line_uom and prod_uom.category_id == line_uom.category_id:
+                cost = prod_uom._compute_price(cost, line_uom)
+            target_curr = order.currency_id or company.currency_id
+            if company.currency_id and target_curr and company.currency_id != target_curr:
+                dt = order.date_order.date() if order.date_order else fields.Date.context_today(line)
+                cost = company.currency_id._convert(cost, target_curr, company, dt)
+            line.line_cost = cost
+            if line.price_subtotal:
+                margin_amt = line.price_subtotal - (cost * line.product_uom_qty)
+                line.line_margin_percent = margin_amt / line.price_subtotal
+            else:
+                line.line_margin_percent = 0.0
 
     @api.depends(
         "product_id",
