@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="sa_department_access.ProductCatalogListRenderer">
-        <div class="o_catalog_list_wrapper table-responsive p-2 bg-view">
+        <div class="o_list_renderer o_catalog_list_wrapper table-responsive p-2 bg-view">
             <table class="o_catalog_list_table table table-sm table-hover table-bordered align-middle mb-0">
                 <thead class="table-light sticky-top">
                     <tr>
