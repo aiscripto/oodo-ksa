@@ -62,7 +62,7 @@
     </template>
 
     <template id="sa_modern_login_form" inherit_id="web.login" priority="50">
-        <xpath expr="//form[hasclass('oe_login_form')]" position="before">
+        <xpath expr="//form" position="before">
             <div class="sa_login_heading_group">
                 <h2 class="sa_login_heading">Sign in to ERP</h2>
                 <p class="sa_login_subheading">Enter your account credentials to continue.</p>
