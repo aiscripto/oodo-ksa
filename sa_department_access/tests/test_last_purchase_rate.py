@@ -597,3 +597,24 @@ class TestLastPurchaseRate(TransactionCase):
         # Verify PDF renders cleanly via wkhtmltopdf
         pdf_bytes, _ = self.env["ir.actions.report"]._render_qweb_pdf("account.report_invoice", inv.ids)
         self.assertTrue(pdf_bytes.startswith(b"%PDF"))
+
+    def test_09_short_store_location_display_name(self):
+        wh = self.env["stock.warehouse"].search([("company_id", "=", self.company.id)], limit=1)
+        store_1 = self.env["stock.location"].create({
+            "name": "Store-1",
+            "usage": "internal",
+            "location_id": wh.lot_stock_id.id,
+            "company_id": self.company.id,
+        })
+        store_2 = self.env["stock.location"].create({
+            "name": "Store-2",
+            "usage": "internal",
+            "location_id": wh.lot_stock_id.id,
+            "company_id": self.company.id,
+        })
+        self.assertEqual(wh.lot_stock_id.display_name, wh.lot_stock_id.complete_name)
+        self.assertEqual(store_1.display_name, "Store-1")
+        self.assertEqual(store_2.display_name, "Store-2")
+        matches = dict(self.env["stock.location"].name_search("Store-", args=[("id", "in", [store_1.id, store_2.id])]))
+        self.assertEqual(matches.get(store_1.id), "Store-1")
+        self.assertEqual(matches.get(store_2.id), "Store-2")

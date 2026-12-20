@@ -222,3 +222,14 @@ class StockMoveLine(models.Model):
                 _format_loc_qty_pairs(loc_map, line_vals["product_uom"]) if loc_map else ""
             )
         return aggregated_move_lines
+
+
+class StockLocation(models.Model):
+    _inherit = "stock.location"
+
+    @api.depends("name", "complete_name", "usage", "warehouse_id", "warehouse_id.lot_stock_id")
+    def _compute_display_name(self):
+        super()._compute_display_name()
+        for loc in self:
+            if loc.usage == "internal":
+                loc.display_name = _format_sale_location_label(loc)
