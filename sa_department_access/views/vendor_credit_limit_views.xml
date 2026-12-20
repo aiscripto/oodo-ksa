@@ -76,6 +76,13 @@
                 <attribute name="options">{'no_create': True}</attribute>
                 <attribute name="readonly">state in ['cancel', 'sale']</attribute>
             </xpath>
+            <xpath expr="//group[@name='partner_details']//field[@name='partner_invoice_id']" position="attributes">
+                <attribute name="groups"/>
+            </xpath>
+            <xpath expr="//group[@name='partner_details']//field[@name='partner_shipping_id']" position="attributes">
+                <attribute name="groups"/>
+            </xpath>
+            <xpath expr="//group[@name='sale_info']//field[@name='partner_invoice_id']" position="replace"/>
             <xpath expr="//group[@name='order_details']//field[@name='payment_term_id']" position="after">
                 <field name="company_currency_id" invisible="1"/>
                 <field name="partner_credit_limit"/>
