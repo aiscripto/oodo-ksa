@@ -54,6 +54,9 @@ export class ProductCatalogListController extends ListController {
                 this.batchState.backLabel = _t("Back to Invoice");
                 this.batchState.applyVerb = _t("Add to Invoice");
             }
+        } else if (this.orderResModel === "stock.picking") {
+            this.batchState.backLabel = _t("Back to Transfer");
+            this.batchState.applyVerb = _t("Add to Transfer");
         } else if (["draft", "sent"].includes(rec.state)) {
             if (this.orderResModel === "purchase.order") {
                 this.batchState.backLabel = _t("Back to RFQ");

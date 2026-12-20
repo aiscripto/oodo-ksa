@@ -12,7 +12,20 @@ class ProductCatalogMixin(models.AbstractModel):
         list_view = self.env.ref("sa_department_access.product_view_list_catalog", raise_if_not_found=False)
         if list_view:
             kanban_view_id = self.env.ref("product.product_view_kanban_catalog").id
+            action["views"] = [(kanban_view_id, "kanban"), (list_view.id, "list"), (False, "form")]
+        return action
+
+    def action_add_multiple_products(self):
+        """Open the multi-select batch Product Table for adding multiple lines in one click."""
+        self.ensure_one()
+        action = self.action_add_from_catalog()
+        list_view = self.env.ref("sa_department_access.product_view_list_catalog", raise_if_not_found=False)
+        kanban_view_id = self.env.ref("product.product_view_kanban_catalog").id
+        if list_view:
             action["views"] = [(list_view.id, "list"), (kanban_view_id, "kanban"), (False, "form")]
+        ctx = dict(action.get("context") or {})
+        ctx["order_id"] = self.id
+        action["context"] = ctx
         return action
 
     def _get_catalog_context_meta(self):
@@ -214,5 +227,92 @@ class ProductCatalogMixin(models.AbstractModel):
                 sol = self.order_line.filtered(lambda l: l.product_id.id == product_id and not l.display_type)
                 if sol:
                     sol.line_location_id = loc_id
+            elif self._name == "stock.picking" and quantity > 0 and item.get("location_id"):
+                loc_id = int(item["location_id"])
+                mv = self.move_ids_without_package.filtered(lambda m: m.product_id.id == product_id and m.state != "cancel")
+                if mv:
+                    mv.location_id = loc_id
             updated_count += 1
         return {"updated": updated_count}
+
+
+class StockPicking(models.Model):
+    _name = "stock.picking"
+    _inherit = ["stock.picking", "product.catalog.mixin"]
+
+    def _get_product_catalog_domain(self):
+        return super()._get_product_catalog_domain() + [("is_storable", "=", True)]
+
+    def _is_readonly(self):
+        self.ensure_one()
+        return self.state in ("done", "cancel") or self.is_locked
+
+    def _get_action_add_from_catalog_extra_context(self):
+        return {
+            **super()._get_action_add_from_catalog_extra_context(),
+            "product_catalog_currency_id": self.company_id.currency_id.id,
+            "product_catalog_digits": self.env["decimal.precision"].precision_get("Product Price"),
+            "search_default_is_storable": 1,
+        }
+
+    def _get_product_catalog_record_lines(self, product_ids, child_field=False, **kwargs):
+        grouped = {}
+        for move in self.move_ids_without_package:
+            if move.state != "cancel" and move.product_id.id in product_ids:
+                if move.product_id in grouped:
+                    grouped[move.product_id] |= move
+                else:
+                    grouped[move.product_id] = move
+        return grouped
+
+    def _get_product_catalog_order_data(self, products, **kwargs):
+        return {
+            prod.id: {
+                "productType": prod.type,
+                "price": prod.standard_price or 0.0,
+            }
+            for prod in products
+        }
+
+    def _update_order_line_info(self, product_id, quantity, **kwargs):
+        self.ensure_one()
+        move = self.move_ids_without_package.filtered(
+            lambda m: m.product_id.id == product_id and m.state != "cancel"
+        )[:1]
+        if move:
+            if quantity > 0:
+                move.product_uom_qty = quantity
+            elif self.state == "draft":
+                price = move.product_id.standard_price or 0.0
+                move.unlink()
+                return price
+            else:
+                move.product_uom_qty = 0.0
+            return move.product_id.standard_price or 0.0
+        if quantity > 0:
+            prod = self.env["product.product"].browse(product_id)
+            self.env["stock.move"].create({
+                "name": prod.display_name or prod.name,
+                "picking_id": self.id,
+                "product_id": prod.id,
+                "product_uom_qty": quantity,
+                "product_uom": prod.uom_id.id,
+                "location_id": self.location_id.id,
+                "location_dest_id": self.location_dest_id.id,
+                "company_id": self.company_id.id,
+            })
+            return prod.standard_price or 0.0
+        return 0.0
+
+
+class StockMove(models.Model):
+    _inherit = "stock.move"
+
+    def _get_product_catalog_lines_data(self, parent_record=False, **kwargs):
+        qty = sum(self.mapped("product_uom_qty"))
+        prod = self[0].product_id
+        return {
+            "quantity": qty,
+            "price": prod.standard_price or 0.0,
+            "readOnly": parent_record._is_readonly() if parent_record else False,
+        }

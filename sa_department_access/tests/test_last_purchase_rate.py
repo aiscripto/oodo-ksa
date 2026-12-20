@@ -640,12 +640,13 @@ class TestLastPurchaseRate(TransactionCase):
             "inventory_quantity": 15.0,
         }).action_apply_inventory()
 
-        # 1. action_add_from_catalog offers both list (table) and kanban (card) views
+        # 1. action_add_from_catalog keeps Card first with Table option; action_add_multiple_products opens Table first
         so = self.env["sale.order"].create({"partner_id": self.customer.id, "warehouse_id": wh.id})
         act = so.action_add_from_catalog()
-        view_modes = [mode for _vid, mode in act["views"]]
-        self.assertIn("list", view_modes)
-        self.assertIn("kanban", view_modes)
+        self.assertEqual([m for _v, m in act["views"]][:2], ["kanban", "list"])
+        multi_act = so.action_add_multiple_products()
+        self.assertEqual([m for _v, m in multi_act["views"]][:2], ["list", "kanban"])
+        self.assertEqual(multi_act["context"].get("order_id"), so.id)
 
         # 2. Enriched catalog info includes In Hand, Location, Sale Rate, LSR, Cost, LPR
         so_info = so._get_product_catalog_order_line_info([self.product.id, prod2.id])
@@ -658,8 +659,8 @@ class TestLastPurchaseRate(TransactionCase):
         # 3. Purchase Order catalog info + batch add multiple products in one call
         vendor = self.env["res.partner"].create({"name": "Catalog Vendor", "supplier_rank": 1})
         po = self.env["purchase.order"].create({"partner_id": vendor.id})
-        po_act = po.action_add_from_catalog()
-        self.assertIn("list", [m for _v, m in po_act["views"]])
+        po_act = po.action_add_multiple_products()
+        self.assertEqual([m for _v, m in po_act["views"]][:2], ["list", "kanban"])
         po_info = po._get_product_catalog_order_line_info([self.product.id, prod2.id])
         self.assertTrue(po_info[prod2.id]["isPurchase"])
         po._batch_update_catalog_lines([
@@ -673,8 +674,8 @@ class TestLastPurchaseRate(TransactionCase):
 
         # 4. Customer Invoice catalog info + batch add multiple products in one call
         inv = self.env["account.move"].create({"move_type": "out_invoice", "partner_id": self.customer.id})
-        inv_act = inv.action_add_from_catalog()
-        self.assertIn("list", [m for _v, m in inv_act["views"]])
+        inv_act = inv.action_add_multiple_products()
+        self.assertEqual([m for _v, m in inv_act["views"]][:2], ["list", "kanban"])
         inv._batch_update_catalog_lines([
             {"product_id": self.product.id, "quantity": 2.0},
             {"product_id": prod2.id, "quantity": 4.0},
@@ -682,3 +683,25 @@ class TestLastPurchaseRate(TransactionCase):
         inv_qty_map = {l.product_id.id: l.quantity for l in inv.invoice_line_ids if l.display_type == "product"}
         self.assertAlmostEqual(inv_qty_map[self.product.id], 2.0)
         self.assertAlmostEqual(inv_qty_map[prod2.id], 4.0)
+
+        # 5. Stock Picking (Transfers) button & batch add multiple products
+        picking = self.env["stock.picking"].create({
+            "picking_type_id": wh.out_type_id.id,
+            "location_id": wh.lot_stock_id.id,
+            "location_dest_id": self.env.ref("stock.stock_location_customers").id,
+            "company_id": self.company.id,
+        })
+        pick_act = picking.action_add_multiple_products()
+        self.assertEqual([m for _v, m in pick_act["views"]][:2], ["list", "kanban"])
+        picking._batch_update_catalog_lines([
+            {"product_id": self.product.id, "quantity": 1.0},
+            {"product_id": prod2.id, "quantity": 5.0},
+        ])
+        pick_qty_map = {m.product_id.id: m.product_uom_qty for m in picking.move_ids_without_package}
+        self.assertAlmostEqual(pick_qty_map[self.product.id], 1.0)
+        self.assertAlmostEqual(pick_qty_map[prod2.id], 5.0)
+
+        # 6. Verify "Add Multiple Products" button is present in all 4 module form views
+        for model_name in ("sale.order", "account.move", "purchase.order", "stock.picking"):
+            arch = self.env[model_name].get_view(view_type="form")["arch"]
+            self.assertIn('name="action_add_multiple_products"', arch)

@@ -12,4 +12,65 @@
             </list>
         </field>
     </record>
+
+    <!-- Add "Add Multiple Products" button above line tables across Sales, Invoices/Bills, Purchase, and Transfers -->
+    <record id="view_order_form_add_multiple_products" model="ir.ui.view">
+        <field name="name">sale.order.form.add.multiple.products</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='order_lines']//field[@name='order_line']" position="before">
+                <button name="action_add_multiple_products"
+                        type="object"
+                        string="Add Multiple Products"
+                        class="btn btn-primary btn-sm mb-2 text-uppercase"
+                        invisible="state == 'cancel' or (state == 'sale' and locked)"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_move_form_add_multiple_products" model="ir.ui.view">
+        <field name="name">account.move.form.add.multiple.products</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='invoice_tab']//field[@name='invoice_line_ids']" position="before">
+                <button name="action_add_multiple_products"
+                        type="object"
+                        string="Add Multiple Products"
+                        class="btn btn-primary btn-sm mb-2 text-uppercase"
+                        invisible="state != 'draft' or move_type == 'entry'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_form_add_multiple_products" model="ir.ui.view">
+        <field name="name">purchase.order.form.add.multiple.products</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='products']//field[@name='order_line']" position="before">
+                <button name="action_add_multiple_products"
+                        type="object"
+                        string="Add Multiple Products"
+                        class="btn btn-primary btn-sm mb-2 text-uppercase"
+                        invisible="state in ('done', 'cancel')"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_picking_form_add_multiple_products" model="ir.ui.view">
+        <field name="name">stock.picking.form.add.multiple.products</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='operations']//field[@name='move_ids_without_package']" position="before">
+                <button name="action_add_multiple_products"
+                        type="object"
+                        string="Add Multiple Products"
+                        class="btn btn-primary btn-sm mb-2 text-uppercase"
+                        invisible="state in ('done', 'cancel') or is_locked"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>
