@@ -452,7 +452,7 @@ class SaStockMovementLine(models.TransientModel):
     warehouse_id = fields.Many2one("stock.warehouse", string="Branch / Warehouse")
     product_id = fields.Many2one("product.product", string="Product")
     default_code = fields.Char(related="product_id.default_code", string="Item Code", store=True)
-    uom_id = fields.Many2one(related="product_id.uom_id", string="UoM")
+    uom_id = fields.Many2one(related="product_id.uom_id", string="Unit")
     unit_cost = fields.Monetary(string="Avg Cost", currency_field="currency_id")
 
     opening_qty = fields.Float(string="Opening Qty")

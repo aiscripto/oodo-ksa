@@ -262,6 +262,7 @@ class PurchaseOrderLine(models.Model):
 class StockMove(models.Model):
     _inherit = "stock.move"
 
+    product_uom = fields.Many2one(string="Unit")
     stock_in_hand = fields.Float(
         string="On Hand",
         compute="_compute_stock_in_hand",

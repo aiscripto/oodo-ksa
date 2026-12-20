@@ -579,7 +579,7 @@ class StockReturnPickingLine(models.TransientModel):
     _inherit = "stock.return.picking.line"
 
     last_purchase_rate = fields.Float(
-        string="Last Purchase Rate",
+        string="LPR",
         compute="_compute_last_purchase_rate",
         digits="Product Price",
     )

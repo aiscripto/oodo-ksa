@@ -493,3 +493,26 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertEqual(so_widths.get("last_sale_rate"), "58px")
         self.assertEqual(so_widths.get("line_cost"), "58px")
         self.assertEqual(so_widths.get("last_purchase_rate"), "58px")
+
+        # 6. Verify remaining modules/wizards have LPR / LSR / Unit instead of Last Purchase Rate / Last Sale Rate / UoM
+        self.assertEqual(self.env["stock.move"]._fields["product_uom"].string, "Unit")
+        self.assertEqual(self.env["stock.return.picking.line"]._fields["last_purchase_rate"].string, "LPR")
+        ret_arch = self.env["stock.return.picking"].get_view(view_type="form")["arch"]
+        ret_doc = etree.fromstring(ret_arch.encode("utf-8"))
+        ret_labels = {
+            n.get("name"): n.get("string")
+            for n in ret_doc.xpath("//field[@name='product_return_moves']//list/field")
+        }
+        self.assertEqual(ret_labels.get("uom_id"), "Unit")
+        self.assertEqual(ret_labels.get("last_purchase_rate"), "LPR")
+        opt_uom = so_doc.xpath("//field[@name='sale_order_option_ids']//list/field[@name='uom_id']")
+        self.assertEqual(opt_uom[0].get("string"), "Unit")
+        for model_name, view_xid, fld_name in [
+            ("stock.quant", "stock.view_stock_quant_tree_inventory_editable", "product_uom_id"),
+            ("stock.warehouse.orderpoint", "stock.view_warehouse_orderpoint_tree_editable", "product_uom_name"),
+            ("stock.replenishment.option", "stock.replenishment_option_tree_view", "uom"),
+        ]:
+            vid = self.env.ref(view_xid).id
+            varch = self.env[model_name].get_view(view_id=vid, view_type="list")["arch"]
+            vdoc = etree.fromstring(varch.encode("utf-8"))
+            self.assertEqual(vdoc.xpath(f"//field[@name='{fld_name}']")[0].get("string"), "Unit")
