@@ -656,7 +656,8 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertAlmostEqual(so_info[prod2.id]["cost"], 18.0)
 
         # 3. Purchase Order catalog info + batch add multiple products in one call
-        po = self.env["purchase.order"].create({"partner_id": self.vendor.id})
+        vendor = self.env["res.partner"].create({"name": "Catalog Vendor", "supplier_rank": 1})
+        po = self.env["purchase.order"].create({"partner_id": vendor.id})
         po_act = po.action_add_from_catalog()
         self.assertIn("list", [m for _v, m in po_act["views"]])
         po_info = po._get_product_catalog_order_line_info([self.product.id, prod2.id])
