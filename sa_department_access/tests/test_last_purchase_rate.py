@@ -340,3 +340,28 @@ class TestLastPurchaseRate(TransactionCase):
         line = so_line_test.order_line[0]
         self.assertAlmostEqual(line.line_cost, 10.0)
         self.assertAlmostEqual(line.line_margin_percent, 0.5)
+
+    def test_06_product_code_sequence_and_display_name(self):
+        # Auto-assigned code when left blank -> [<code>] <name>
+        auto_tmpl = self.env["product.template"].create({
+            "name": "Auto Code Valve",
+            "type": "consu",
+            "is_storable": True,
+        })
+        self.assertTrue(auto_tmpl.default_code)
+        self.assertEqual(auto_tmpl.product_variant_id.default_code, auto_tmpl.default_code)
+        self.assertEqual(auto_tmpl.display_name, f"[{auto_tmpl.default_code}] Auto Code Valve")
+        self.assertEqual(auto_tmpl.product_variant_id.display_name, f"[{auto_tmpl.default_code}] Auto Code Valve")
+
+        # Manual code preserved -> [206889] Apple 25mm
+        manual_tmpl = self.env["product.template"].create({
+            "name": "Apple 25mm",
+            "default_code": "206889",
+            "type": "consu",
+            "is_storable": True,
+        })
+        self.assertEqual(manual_tmpl.display_name, "[206889] Apple 25mm")
+        matches = self.env["product.template"].with_context(
+            show_stock_in_hand=True, stock_use_free_qty=True, stock_company_id=self.company.id
+        ).name_search("206889")
+        self.assertTrue(any(lbl.startswith("[206889] Apple 25mm") for _id, lbl in matches))

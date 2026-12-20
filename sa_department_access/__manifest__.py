@@ -7,6 +7,7 @@
     "data": [
         "security/ir_rule.xml",
         "security/ir.model.access.csv",
+        "data/product_sequence.xml",
         "views/department_role_views.xml",
         "views/res_users_views.xml",
         "views/stock_warehouse_views.xml",
@@ -15,6 +16,7 @@
         "views/vendor_credit_limit_views.xml",
         "views/report_prepared_by_views.xml",
         "views/store_location_note_views.xml",
+        "views/product_code_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

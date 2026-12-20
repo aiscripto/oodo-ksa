@@ -8,3 +8,4 @@ from . import store_location_note
 from . import stock_in_hand
 from . import vendor_credit_limit
 from . import report_prepared_by
+from . import product_code

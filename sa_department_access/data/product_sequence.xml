@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_sa_product_default_code" model="ir.sequence">
+        <field name="name">Product Code</field>
+        <field name="code">sa.product.default.code</field>
+        <field name="prefix"></field>
+        <field name="padding">6</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">200001</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>
