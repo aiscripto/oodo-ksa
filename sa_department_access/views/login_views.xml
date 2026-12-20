@@ -5,10 +5,10 @@
             <t t-set="body_classname" t-value="'sa_login_page'"/>
         </xpath>
         <xpath expr="//div[hasclass('container')]" position="replace">
-            <t t-set="_co" t-value="res_company or False"/>
+            <t t-set="_co" t-value="res_company or (request and request.db and request.env.company.sudo())"/>
             <t t-set="_co_name" t-value="_co.name if _co else 'FayyadERP'"/>
             <t t-set="_co_vat" t-value="_co.vat if _co else False"/>
-            <t t-set="_wh_names" t-value="request.env['stock.warehouse'].sudo().search([('company_id', '=', _co.id)]).mapped('name') if (_co and request and getattr(request, 'db', False)) else []"/>
+            <t t-set="_wh_names" t-value="request.env['stock.warehouse'].sudo().search([('company_id', '=', _co.id)]).mapped('name') if (_co and request and request.db) else []"/>
 
             <div class="sa_login_shell">
                 <aside class="sa_login_brand_pane" aria-label="Company Portal">
