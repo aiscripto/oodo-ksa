@@ -322,3 +322,7 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertAlmostEqual(so.partner_credit_limit, 500.0)
         self.assertAlmostEqual(so.partner_outstanding_balance, 150.0)
         self.assertEqual(so.client_order_ref, "PO-CUST-99")
+        self.assertTrue(
+            self.env.user.has_group("account.group_delivery_invoice_address"),
+            "Internal users should see Invoice Address and Delivery Address on Quotations",
+        )

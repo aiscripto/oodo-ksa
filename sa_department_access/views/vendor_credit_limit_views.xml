@@ -64,6 +64,18 @@
                     <field name="customer_credit_limit_warning" readonly="1" nolabel="1"/>
                 </div>
             </xpath>
+            <xpath expr="//group[@name='partner_details']//field[@name='partner_id']" position="after">
+                <xpath expr="//group[@name='sale_shipping']//field[@name='warehouse_id'][not(@invisible)]" position="move"/>
+                <xpath expr="//group[@name='sales_person']//field[@name='user_id']" position="move"/>
+            </xpath>
+            <xpath expr="//group[@name='partner_details']//field[@name='warehouse_id']" position="attributes">
+                <attribute name="string">Branch</attribute>
+            </xpath>
+            <xpath expr="//group[@name='partner_details']//field[@name='user_id']" position="attributes">
+                <attribute name="widget"/>
+                <attribute name="options">{'no_create': True}</attribute>
+                <attribute name="readonly">state in ['cancel', 'sale']</attribute>
+            </xpath>
             <xpath expr="//group[@name='order_details']//field[@name='payment_term_id']" position="after">
                 <field name="company_currency_id" invisible="1"/>
                 <field name="partner_credit_limit"/>

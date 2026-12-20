@@ -250,6 +250,9 @@ class PurchaseOrder(models.Model):
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
+    user_id = fields.Many2one(
+        help="Salesperson responsible for this quotation/order.",
+    )
     company_currency_id = fields.Many2one(
         "res.currency",
         string="Company Currency",

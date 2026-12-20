@@ -70,4 +70,8 @@
         <field name="perm_unlink" eval="True"/>
         <field name="domain_force">[('share', '=', False), ('company_id', '=', user.company_id.id)]</field>
     </record>
+
+    <record id="base.group_user" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('account.group_delivery_invoice_address'))]"/>
+    </record>
 </odoo>
