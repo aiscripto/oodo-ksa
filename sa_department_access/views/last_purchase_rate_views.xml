@@ -1,30 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Show Last Purchase Rate on Invoice / Bill / Purchase Return Lines -->
+    <!-- Show LPR, LSR, Cost, MR % and standardized headers on Invoice / Bill Lines -->
     <record id="view_move_form_last_purchase_rate" model="ir.ui.view">
         <field name="name">account.move.form.last.purchase.rate</field>
         <field name="model">account.move</field>
         <field name="inherit_id" ref="account.view_move_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='name']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='analytic_distribution']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='quantity']" position="attributes">
+                <attribute name="string">Quantity</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='product_uom_id'][not(@column_invisible)]" position="attributes">
+                <attribute name="string">Unit</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_unit']" position="attributes">
+                <attribute name="string">Unit Price</attribute>
+            </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_unit']" position="after">
-                <field name="last_purchase_rate" optional="show"/>
-                <field name="last_sale_rate" optional="show" column_invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
+                <field name="last_sale_rate" string="LSR" optional="show" column_invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
+                <field name="line_cost" string="Cost" optional="show"/>
+                <field name="last_purchase_rate" string="LPR" optional="show"/>
+                <field name="line_margin_percent" string="MR %" widget="percentage" optional="hide" column_invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='tax_ids']" position="attributes">
+                <attribute name="string">Taxes</attribute>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//form//field[@name='price_unit']" position="after">
-                <field name="last_purchase_rate" readonly="1"/>
-                <field name="last_sale_rate" readonly="1" invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
+                <field name="last_sale_rate" string="LSR" readonly="1" invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
+                <field name="line_cost" string="Cost" readonly="1"/>
+                <field name="last_purchase_rate" string="LPR" readonly="1"/>
+                <field name="line_margin_percent" string="MR %" widget="percentage" readonly="1" invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
             </xpath>
         </field>
     </record>
 
-    <!-- Show Last Purchase Rate on Purchase Order Lines -->
+    <!-- Show LSR, Cost, LPR and standardized headers on Purchase Order Lines -->
     <record id="view_purchase_order_form_last_purchase_rate" model="ir.ui.view">
         <field name="name">purchase.order.form.last.purchase.rate</field>
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']//list//field[@name='name']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_qty']" position="attributes">
+                <attribute name="string">Quantity</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_uom'][not(@column_invisible)]" position="attributes">
+                <attribute name="string">Unit</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_packaging_qty']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_packaging_id']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='price_unit']" position="attributes">
+                <attribute name="string">Unit Price</attribute>
+            </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='price_unit']" position="after">
-                <field name="last_purchase_rate" optional="show"/>
+                <field name="last_sale_rate" string="LSR" optional="show"/>
+                <field name="line_cost" string="Cost" optional="show"/>
+                <field name="last_purchase_rate" string="LPR" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='taxes_id']" position="attributes">
+                <attribute name="string">Taxes</attribute>
             </xpath>
         </field>
     </record>
@@ -63,6 +108,18 @@
                 <attribute name="string">Taxes</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='discount']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Standardize Stock Picking Move list columns -->
+    <record id="view_picking_form_standardized_columns" model="ir.ui.view">
+        <field name="name">stock.picking.form.standardized.columns</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_packaging_id']" position="attributes">
                 <attribute name="optional">hide</attribute>
             </xpath>
         </field>

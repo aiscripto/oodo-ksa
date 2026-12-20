@@ -1,6 +1,6 @@
 {
     "name": "SA Department Access & Defaults",
-    "version": "18.0.1.8.0",
+    "version": "18.0.1.9.0",
     "category": "Sales/Accounting",
     "summary": "3-tier Super-Admin / Company Admin / Department User governance, roles, warehouse isolation, last purchase/sale rate, stock in hand, sale location on delivery, vendor/customer credit limits, and Prepared By printouts",
     "depends": ["sale_stock", "account", "analytic", "purchase", "l10n_gcc_invoice"],

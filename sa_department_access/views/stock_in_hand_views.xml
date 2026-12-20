@@ -9,8 +9,8 @@
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='product_id']" position="attributes">
                 <attribute name="context">{'show_stock_in_hand': True, 'stock_use_free_qty': parent.move_type == 'out_invoice', 'stock_fiscal_position_id': parent.fiscal_position_id, 'stock_company_id': parent.company_id}</attribute>
             </xpath>
-            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='quantity']" position="before">
-                <field name="stock_in_hand" optional="show"/>
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='product_id']" position="after">
+                <field name="stock_in_hand" string="On Hand" optional="show"/>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//form//field[@name='quantity']" position="before">
                 <field name="stock_in_hand" readonly="1"/>
@@ -78,8 +78,8 @@
                     'stock_company_id': parent.company_id
                 }</attribute>
             </xpath>
-            <xpath expr="//field[@name='order_line']//list//field[@name='product_qty']" position="before">
-                <field name="stock_in_hand" optional="show"/>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_id']" position="after">
+                <field name="stock_in_hand" string="On Hand" optional="show"/>
             </xpath>
         </field>
     </record>
@@ -99,8 +99,8 @@
                     'stock_company_id': parent.company_id
                 }</attribute>
             </xpath>
-            <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_uom_qty']" position="before">
-                <field name="stock_in_hand" optional="show"/>
+            <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_id']" position="after">
+                <field name="stock_in_hand" string="On Hand" optional="show"/>
             </xpath>
         </field>
     </record>

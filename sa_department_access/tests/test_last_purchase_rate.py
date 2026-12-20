@@ -365,3 +365,116 @@ class TestLastPurchaseRate(TransactionCase):
             show_stock_in_hand=True, stock_use_free_qty=True, stock_company_id=self.company.id
         ).name_search("206889")
         self.assertTrue(any(lbl.startswith("[206889] Apple 25mm") for _id, lbl in matches))
+
+    def test_07_uniform_columns_across_modules(self):
+        from lxml import etree
+
+        def _list_columns(model_name, field_name):
+            arch = self.env[model_name].get_view(view_type="form")["arch"]
+            doc = etree.fromstring(arch.encode("utf-8"))
+            nodes = doc.xpath(f"//field[@name='{field_name}']//list/field")
+            return [
+                (n.get("name"), n.get("string"), n.get("optional"), n.get("column_invisible"))
+                for n in nodes
+            ]
+
+        # 1. Invoice / Bill lines (account.move)
+        inv_cols = _list_columns("account.move", "invoice_line_ids")
+        inv_visible = [
+            (name, label)
+            for name, label, _opt, col_inv in inv_cols
+            if col_inv != "True" and name in (
+                "product_id", "stock_in_hand", "quantity", "product_uom_id",
+                "price_unit", "last_sale_rate", "line_cost", "last_purchase_rate",
+                "line_margin_percent", "tax_ids",
+            )
+        ]
+        self.assertEqual(
+            [n for n, _ in inv_visible],
+            [
+                "product_id", "stock_in_hand", "quantity", "product_uom_id",
+                "price_unit", "last_sale_rate", "line_cost", "last_purchase_rate",
+                "line_margin_percent", "tax_ids",
+            ],
+        )
+        inv_labels = dict(inv_visible)
+        self.assertEqual(inv_labels["stock_in_hand"], "On Hand")
+        self.assertEqual(inv_labels["quantity"], "Quantity")
+        self.assertEqual(inv_labels["product_uom_id"], "Unit")
+        self.assertEqual(inv_labels["price_unit"], "Unit Price")
+        self.assertEqual(inv_labels["last_sale_rate"], "LSR")
+        self.assertEqual(inv_labels["line_cost"], "Cost")
+        self.assertEqual(inv_labels["last_purchase_rate"], "LPR")
+        self.assertEqual(inv_labels["line_margin_percent"], "MR %")
+        self.assertEqual(inv_labels["tax_ids"], "Taxes")
+
+        # 2. Purchase Order lines (purchase.order)
+        po_cols = _list_columns("purchase.order", "order_line")
+        po_visible = [
+            (name, label)
+            for name, label, _opt, col_inv in po_cols
+            if col_inv != "True" and name in (
+                "product_id", "stock_in_hand", "product_qty", "product_uom",
+                "price_unit", "last_sale_rate", "line_cost", "last_purchase_rate",
+                "taxes_id", "price_subtotal",
+            )
+        ]
+        self.assertEqual(
+            [n for n, _ in po_visible],
+            [
+                "product_id", "stock_in_hand", "product_qty", "product_uom",
+                "price_unit", "last_sale_rate", "line_cost", "last_purchase_rate",
+                "taxes_id", "price_subtotal",
+            ],
+        )
+        po_labels = dict(po_visible)
+        self.assertEqual(po_labels["stock_in_hand"], "On Hand")
+        self.assertEqual(po_labels["product_qty"], "Quantity")
+        self.assertEqual(po_labels["product_uom"], "Unit")
+        self.assertEqual(po_labels["price_unit"], "Unit Price")
+        self.assertEqual(po_labels["last_sale_rate"], "LSR")
+        self.assertEqual(po_labels["line_cost"], "Cost")
+        self.assertEqual(po_labels["last_purchase_rate"], "LPR")
+        self.assertEqual(po_labels["taxes_id"], "Taxes")
+
+        # 3. Stock Picking lines (stock.picking)
+        pick_cols = _list_columns("stock.picking", "move_ids_without_package")
+        pick_visible = [
+            (name, label)
+            for name, label, _opt, col_inv in pick_cols
+            if col_inv != "True" and name in (
+                "product_id", "stock_in_hand", "product_uom_qty", "quantity", "product_uom",
+            )
+        ]
+        self.assertEqual(
+            [n for n, _ in pick_visible],
+            ["product_id", "stock_in_hand", "product_uom_qty", "quantity", "product_uom"],
+        )
+        pick_labels = dict(pick_visible)
+        self.assertEqual(pick_labels["stock_in_hand"], "On Hand")
+        self.assertEqual(pick_labels["product_uom_qty"], "Demand")
+        self.assertEqual(pick_labels["quantity"], "Quantity")
+        self.assertEqual(pick_labels["product_uom"], "Unit")
+
+        # 4. Functional cost, margin, and LSR computations on invoice & PO lines
+        self.product.with_company(self.company).standard_price = 12.0
+        cust = self.env["res.partner"].create({"name": "Uniform Col Cust", "customer_rank": 1})
+        inv = self.env["account.move"].create({
+            "move_type": "out_invoice",
+            "partner_id": cust.id,
+            "invoice_date": fields.Date.today(),
+            "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 2.0, "price_unit": 24.0, "tax_ids": [(5, 0, 0)]})],
+        })
+        inv.action_post()
+        inv_line = inv.invoice_line_ids[0]
+        self.assertAlmostEqual(inv_line.line_cost, 12.0)
+        self.assertAlmostEqual(inv_line.line_margin_percent, 0.5)
+
+        vendor = self.env["res.partner"].create({"name": "Uniform Col Vendor", "supplier_rank": 1})
+        po = self.env["purchase.order"].create({
+            "partner_id": vendor.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_qty": 3.0, "price_unit": 11.0, "taxes_id": [(5, 0, 0)]})],
+        })
+        po_line = po.order_line[0]
+        self.assertAlmostEqual(po_line.line_cost, 12.0)
+        self.assertAlmostEqual(po_line.last_sale_rate, 24.0)

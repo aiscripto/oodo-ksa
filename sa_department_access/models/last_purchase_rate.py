@@ -222,20 +222,87 @@ class ProductProduct(models.Model):
             price_unit, discount, src_uom, target_uom, src_currency, target_currency, company, rate_date
         )
 
+    def _get_converted_standard_price(
+        self,
+        company=False,
+        target_uom=False,
+        target_currency=False,
+        rate_date=False,
+    ):
+        """Return product standard_price (AVCO) converted to target UoM and currency."""
+        self.ensure_one()
+        company = company or self.env.company
+        cost = self.sudo().with_company(company).standard_price or 0.0
+        prod_uom = self.uom_id
+        if prod_uom and target_uom and prod_uom != target_uom and prod_uom.category_id == target_uom.category_id:
+            cost = prod_uom._compute_price(cost, target_uom)
+        target_currency = target_currency or company.currency_id
+        if company.currency_id and target_currency and company.currency_id != target_currency:
+            cost = company.currency_id._convert(
+                cost,
+                target_currency,
+                company,
+                rate_date or fields.Date.context_today(self),
+            )
+        return cost
+
 
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
 
     last_purchase_rate = fields.Float(
-        string="Last Purchase Rate",
+        string="LPR",
         compute="_compute_last_purchase_rate",
         digits="Product Price",
     )
     last_sale_rate = fields.Float(
-        string="Last Sale Rate",
+        string="LSR",
         compute="_compute_last_sale_rate",
         digits="Product Price",
     )
+    line_cost = fields.Float(
+        string="Cost",
+        compute="_compute_line_cost_and_margin",
+        digits="Product Price",
+    )
+    line_margin_percent = fields.Float(
+        string="MR %",
+        compute="_compute_line_cost_and_margin",
+        digits=(16, 4),
+    )
+
+    @api.depends(
+        "product_id",
+        "product_uom_id",
+        "quantity",
+        "price_subtotal",
+        "move_id.move_type",
+        "move_id.currency_id",
+        "move_id.company_id",
+        "move_id.invoice_date",
+        "move_id.date",
+        "display_type",
+    )
+    def _compute_line_cost_and_margin(self):
+        for line in self:
+            if not line.product_id or line.display_type in ("line_section", "line_note", "payment_term", "cogs"):
+                line.line_cost = 0.0
+                line.line_margin_percent = 0.0
+                continue
+            move = line.move_id
+            company = move.company_id or self.env.company
+            cost = line.product_id.sudo()._get_converted_standard_price(
+                company=company,
+                target_uom=line.product_uom_id or line.product_id.uom_id,
+                target_currency=move.currency_id or company.currency_id,
+                rate_date=move.invoice_date or move.date,
+            )
+            line.line_cost = cost
+            if move.is_sale_document(include_receipts=True) and line.price_subtotal:
+                margin_amt = line.price_subtotal - (cost * line.quantity)
+                line.line_margin_percent = margin_amt / line.price_subtotal
+            else:
+                line.line_margin_percent = 0.0
 
     @api.depends(
         "product_id",
@@ -320,10 +387,64 @@ class PurchaseOrderLine(models.Model):
     _inherit = "purchase.order.line"
 
     last_purchase_rate = fields.Float(
-        string="Last Purchase Rate",
+        string="LPR",
         compute="_compute_last_purchase_rate",
         digits="Product Price",
     )
+    last_sale_rate = fields.Float(
+        string="LSR",
+        compute="_compute_last_sale_rate",
+        digits="Product Price",
+    )
+    line_cost = fields.Float(
+        string="Cost",
+        compute="_compute_line_cost",
+        digits="Product Price",
+    )
+
+    @api.depends(
+        "product_id",
+        "product_uom",
+        "order_id.currency_id",
+        "order_id.company_id",
+        "order_id.date_order",
+        "display_type",
+    )
+    def _compute_line_cost(self):
+        for line in self:
+            if not line.product_id or line.display_type in ("line_section", "line_note"):
+                line.line_cost = 0.0
+                continue
+            order = line.order_id
+            company = order.company_id or self.env.company
+            line.line_cost = line.product_id.sudo()._get_converted_standard_price(
+                company=company,
+                target_uom=line.product_uom or line.product_id.uom_po_id,
+                target_currency=order.currency_id or company.currency_id,
+                rate_date=order.date_order.date() if order.date_order else False,
+            )
+
+    @api.depends(
+        "product_id",
+        "product_uom",
+        "order_id.currency_id",
+        "order_id.company_id",
+        "order_id.date_order",
+        "display_type",
+    )
+    def _compute_last_sale_rate(self):
+        for line in self:
+            if not line.product_id or line.display_type in ("line_section", "line_note"):
+                line.last_sale_rate = 0.0
+                continue
+            order = line.order_id
+            line.last_sale_rate = line.product_id.sudo()._get_last_sale_rate(
+                partner=False,
+                target_uom=line.product_uom or line.product_id.uom_po_id,
+                target_currency=order.currency_id or order.company_id.currency_id,
+                company=order.company_id,
+                rate_date=order.date_order.date() if order.date_order else False,
+            )
 
     @api.depends(
         "product_id",
@@ -393,15 +514,12 @@ class SaleOrderLine(models.Model):
                 continue
             order = line.order_id
             company = order.company_id or self.env.company
-            cost = line.product_id.sudo().with_company(company).standard_price or 0.0
-            prod_uom = line.product_id.uom_id
-            line_uom = line.product_uom or prod_uom
-            if prod_uom and line_uom and prod_uom != line_uom and prod_uom.category_id == line_uom.category_id:
-                cost = prod_uom._compute_price(cost, line_uom)
-            target_curr = order.currency_id or company.currency_id
-            if company.currency_id and target_curr and company.currency_id != target_curr:
-                dt = order.date_order.date() if order.date_order else fields.Date.context_today(line)
-                cost = company.currency_id._convert(cost, target_curr, company, dt)
+            cost = line.product_id.sudo()._get_converted_standard_price(
+                company=company,
+                target_uom=line.product_uom or line.product_id.uom_id,
+                target_currency=order.currency_id or company.currency_id,
+                rate_date=order.date_order.date() if order.date_order else False,
+            )
             line.line_cost = cost
             if line.price_subtotal:
                 margin_amt = line.price_subtotal - (cost * line.product_uom_qty)

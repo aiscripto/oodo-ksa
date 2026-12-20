@@ -105,7 +105,7 @@ class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
 
     stock_in_hand = fields.Float(
-        string="Stock in Hand",
+        string="On Hand",
         compute="_compute_stock_in_hand",
         digits="Product Unit of Measure",
     )
@@ -238,7 +238,7 @@ class PurchaseOrderLine(models.Model):
     _inherit = "purchase.order.line"
 
     stock_in_hand = fields.Float(
-        string="Stock in Hand",
+        string="On Hand",
         compute="_compute_stock_in_hand",
         digits="Product Unit of Measure",
     )
@@ -263,7 +263,7 @@ class StockMove(models.Model):
     _inherit = "stock.move"
 
     stock_in_hand = fields.Float(
-        string="Stock in Hand",
+        string="On Hand",
         compute="_compute_stock_in_hand",
         digits="Product Unit of Measure",
     )
