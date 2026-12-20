@@ -252,6 +252,7 @@ class SaleOrder(models.Model):
 
     company_currency_id = fields.Many2one(
         "res.currency",
+        string="Company Currency",
         related="company_id.currency_id",
         readonly=True,
     )
@@ -278,6 +279,7 @@ class SaleOrder(models.Model):
                 continue
             comp = order.company_id or self.env.company
             comm = order.partner_id.commercial_partner_id.sudo().with_company(comp)
+            comm.invalidate_recordset(["credit", "credit_limit"])
             order.partner_credit_limit = (
                 comm.credit_limit or 0.0
             ) if comm.use_partner_credit_limit else 0.0
