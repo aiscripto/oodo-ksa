@@ -5,11 +5,6 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//group[@name='order_details']//field[@name='client_order_ref']" position="after">
-                <field name="store_location_id"
-                       options="{'no_create': True}"
-                       readonly="state in ['cancel', 'sale']"/>
-            </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='product_template_id']" position="after">
                 <field name="line_location_id"
                        string="Location"

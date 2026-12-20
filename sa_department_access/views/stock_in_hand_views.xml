@@ -35,7 +35,7 @@
                     'default_uom_id': product_uom,
                     'show_stock_in_hand': True,
                     'stock_use_free_qty': True,
-                    'stock_location_id': line_location_id or parent.store_location_id,
+                    'stock_location_id': line_location_id,
                     'stock_warehouse_id': parent.warehouse_id,
                     'stock_company_id': parent.company_id
                 }</attribute>
@@ -51,7 +51,7 @@
                     'default_uom_id': product_uom,
                     'show_stock_in_hand': True,
                     'stock_use_free_qty': True,
-                    'stock_location_id': line_location_id or parent.store_location_id,
+                    'stock_location_id': line_location_id,
                     'stock_warehouse_id': parent.warehouse_id,
                     'stock_company_id': parent.company_id
                 }</attribute>

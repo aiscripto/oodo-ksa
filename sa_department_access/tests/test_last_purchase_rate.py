@@ -203,12 +203,11 @@ class TestLastPurchaseRate(TransactionCase):
         # Ensure account.move does not have store_location_id
         self.assertNotIn("store_location_id", self.env["account.move"]._fields)
 
-        # Sales Order with Store-1 selected updates Stock in Hand, routes Delivery, and keeps Invoice clean
+        # Sales Order with Store-1 selected on line updates On Hand, routes Delivery, and keeps Invoice clean
         so = self.env["sale.order"].create({
             "partner_id": self.customer.id,
             "warehouse_id": warehouse.id,
-            "store_location_id": store_1.id,
-            "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 2.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]})],
+            "order_line": [(0, 0, {"product_id": self.product.id, "line_location_id": store_1.id, "product_uom_qty": 2.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]})],
         })
         self.assertAlmostEqual(so.order_line[0].stock_in_hand, 5.0)
         so.action_confirm()
@@ -230,17 +229,18 @@ class TestLastPurchaseRate(TransactionCase):
         so_inv = so._create_invoices()
         self.assertFalse(so_inv.narration)
 
-        # Multi-line draft SO deducts earlier line quantities from Free to Use across lines
+        # Multi-line draft SO deducts earlier line quantities from On Hand across lines
         so_draft = self.env["sale.order"].create({
             "partner_id": self.customer.id,
             "warehouse_id": warehouse.id,
-            "store_location_id": store_1.id,
             "order_line": [
-                (0, 0, {"product_id": self.product.id, "product_uom_qty": 1.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]}),
-                (0, 0, {"product_id": self.product.id, "product_uom_qty": 1.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]}),
-                (0, 0, {"product_id": self.product.id, "product_uom_qty": 1.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]}),
+                (0, 0, {"product_id": self.product.id, "line_location_id": store_1.id, "product_uom_qty": 1.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]}),
+                (0, 0, {"product_id": self.product.id, "line_location_id": store_1.id, "product_uom_qty": 1.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]}),
+                (0, 0, {"product_id": self.product.id, "line_location_id": store_1.id, "product_uom_qty": 1.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]}),
             ],
         })
+        so_arch = self.env["sale.order"].get_view(view_type="form")["arch"]
+        self.assertNotIn('name="store_location_id"', so_arch)
         # store_1 started with 5.0 and 2.0 were delivered above -> 3.0 free
         self.assertAlmostEqual(so_draft.order_line[0].stock_in_hand, 3.0)
         self.assertAlmostEqual(so_draft.order_line[1].stock_in_hand, 2.0)
