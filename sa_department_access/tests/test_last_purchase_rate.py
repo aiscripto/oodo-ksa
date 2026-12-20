@@ -478,3 +478,18 @@ class TestLastPurchaseRate(TransactionCase):
         po_line = po.order_line[0]
         self.assertAlmostEqual(po_line.line_cost, 12.0)
         self.assertAlmostEqual(po_line.last_sale_rate, 24.0)
+
+        # 5. Verify compact width attributes so Product & Location absorb table space
+        so_arch = self.env["sale.order"].get_view(view_type="form")["arch"]
+        so_doc = etree.fromstring(so_arch.encode("utf-8"))
+        so_widths = {
+            n.get("name"): n.get("width")
+            for n in so_doc.xpath("//field[@name='order_line']//list/field")
+            if n.get("column_invisible") != "True" and n.get("width")
+        }
+        self.assertEqual(so_widths.get("line_location_id"), "125px")
+        self.assertEqual(so_widths.get("stock_in_hand"), "64px")
+        self.assertEqual(so_widths.get("product_uom"), "52px")
+        self.assertEqual(so_widths.get("last_sale_rate"), "58px")
+        self.assertEqual(so_widths.get("line_cost"), "58px")
+        self.assertEqual(so_widths.get("last_purchase_rate"), "58px")

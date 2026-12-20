@@ -9,26 +9,39 @@
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='name']" position="attributes">
                 <attribute name="optional">hide</attribute>
             </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='account_id']" position="attributes">
+                <attribute name="width">135px</attribute>
+            </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='analytic_distribution']" position="attributes">
                 <attribute name="optional">hide</attribute>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='quantity']" position="attributes">
                 <attribute name="string">Quantity</attribute>
+                <attribute name="width">64px</attribute>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='product_uom_id'][not(@column_invisible)]" position="attributes">
                 <attribute name="string">Unit</attribute>
+                <attribute name="width">52px</attribute>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_unit']" position="attributes">
                 <attribute name="string">Unit Price</attribute>
+                <attribute name="width">72px</attribute>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_unit']" position="after">
-                <field name="last_sale_rate" string="LSR" optional="show" column_invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
-                <field name="line_cost" string="Cost" optional="show"/>
-                <field name="last_purchase_rate" string="LPR" optional="show"/>
-                <field name="line_margin_percent" string="MR %" widget="percentage" optional="hide" column_invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
+                <field name="last_sale_rate" string="LSR" width="58px" optional="show" column_invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
+                <field name="line_cost" string="Cost" width="58px" optional="show"/>
+                <field name="last_purchase_rate" string="LPR" width="58px" optional="show"/>
+                <field name="line_margin_percent" string="MR %" width="56px" widget="percentage" optional="hide" column_invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='tax_ids']" position="attributes">
                 <attribute name="string">Taxes</attribute>
+                <attribute name="width">72px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_subtotal'][@string='Amount']" position="attributes">
+                <attribute name="width">84px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_total'][@string='Amount']" position="attributes">
+                <attribute name="width">84px</attribute>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//form//field[@name='price_unit']" position="after">
                 <field name="last_sale_rate" string="LSR" readonly="1" invisible="parent.move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
@@ -50,9 +63,11 @@
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='product_qty']" position="attributes">
                 <attribute name="string">Quantity</attribute>
+                <attribute name="width">64px</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='product_uom'][not(@column_invisible)]" position="attributes">
                 <attribute name="string">Unit</attribute>
+                <attribute name="width">52px</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='product_packaging_qty']" position="attributes">
                 <attribute name="optional">hide</attribute>
@@ -62,14 +77,19 @@
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='price_unit']" position="attributes">
                 <attribute name="string">Unit Price</attribute>
+                <attribute name="width">72px</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='price_unit']" position="after">
-                <field name="last_sale_rate" string="LSR" optional="show"/>
-                <field name="line_cost" string="Cost" optional="show"/>
-                <field name="last_purchase_rate" string="LPR" optional="show"/>
+                <field name="last_sale_rate" string="LSR" width="58px" optional="show"/>
+                <field name="line_cost" string="Cost" width="58px" optional="show"/>
+                <field name="last_purchase_rate" string="LPR" width="58px" optional="show"/>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='taxes_id']" position="attributes">
                 <attribute name="string">Taxes</attribute>
+                <attribute name="width">72px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='price_subtotal']" position="attributes">
+                <attribute name="width">84px</attribute>
             </xpath>
         </field>
     </record>
@@ -85,9 +105,11 @@
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='product_uom_qty']" position="attributes">
                 <attribute name="string">Quantity</attribute>
+                <attribute name="width">64px</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='product_uom'][not(@column_invisible)]" position="attributes">
                 <attribute name="string">Unit</attribute>
+                <attribute name="width">52px</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='product_packaging_qty']" position="attributes">
                 <attribute name="optional">hide</attribute>
@@ -97,18 +119,26 @@
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='price_unit']" position="attributes">
                 <attribute name="string">Unit Price</attribute>
+                <attribute name="width">72px</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='price_unit']" position="after">
-                <field name="last_sale_rate" string="LSR" optional="show"/>
-                <field name="line_cost" string="Cost" optional="show"/>
-                <field name="last_purchase_rate" string="LPR" optional="show"/>
-                <field name="line_margin_percent" string="MR %" widget="percentage" optional="hide"/>
+                <field name="last_sale_rate" string="LSR" width="58px" optional="show"/>
+                <field name="line_cost" string="Cost" width="58px" optional="show"/>
+                <field name="last_purchase_rate" string="LPR" width="58px" optional="show"/>
+                <field name="line_margin_percent" string="MR %" width="56px" widget="percentage" optional="hide"/>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='tax_id']" position="attributes">
                 <attribute name="string">Taxes</attribute>
+                <attribute name="width">72px</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='discount']" position="attributes">
                 <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='price_subtotal'][@string='Amount']" position="attributes">
+                <attribute name="width">84px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='price_total'][@string='Amount']" position="attributes">
+                <attribute name="width">84px</attribute>
             </xpath>
         </field>
     </record>
@@ -121,6 +151,15 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_packaging_id']" position="attributes">
                 <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_uom_qty']" position="attributes">
+                <attribute name="width">68px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='quantity']" position="attributes">
+                <attribute name="width">68px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_uom'][not(@column_invisible)]" position="attributes">
+                <attribute name="width">52px</attribute>
             </xpath>
         </field>
     </record>

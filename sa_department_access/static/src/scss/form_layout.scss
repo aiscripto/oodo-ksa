@@ -29,3 +29,32 @@
     padding-right: 0.45rem;
     font-size: 0.8125rem;
 }
+
+/* Tighten cell padding on form line tables so Product and Location get more room */
+.o_form_view .o_field_x2many_list .o_list_table > thead > tr > th,
+.o_form_view .o_field_x2many_list .o_list_table > tbody > tr > td,
+.o_form_view .o_field_x2many_list .o_list_table > tfoot > tr > td {
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+.o_form_view .o_field_x2many_list .o_list_table > thead > tr > th:first-child,
+.o_form_view .o_field_x2many_list .o_list_table > tbody > tr > td:first-child,
+.o_form_view .o_field_x2many_list .o_list_table > tfoot > tr > td:first-child {
+    padding-left: 6px;
+}
+
+.o_form_view .o_field_x2many_list .o_list_table > thead > tr > th:last-child,
+.o_form_view .o_field_x2many_list .o_list_table > tbody > tr > td:last-child,
+.o_form_view .o_field_x2many_list .o_list_table > tfoot > tr > td:last-child {
+    padding-right: 6px;
+}
+
+.o_form_view .o_field_x2many_list .o_list_table thead th[data-name="product_template_id"],
+.o_form_view .o_field_x2many_list .o_list_table thead th[data-name="product_id"] {
+    min-width: 240px;
+}
+
+.o_form_view .o_field_x2many_list .o_list_table thead th[data-name="line_location_id"] {
+    min-width: 120px;
+}
