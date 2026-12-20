@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="sa_department_access.ProductCatalogListRenderer">
+        <div class="o_catalog_list_wrapper table-responsive p-2 bg-view">
+            <table class="o_catalog_list_table table table-sm table-hover table-bordered align-middle mb-0">
+                <thead class="table-light sticky-top">
+                    <tr>
+                        <th class="text-center o_catalog_col_check">
+                            <input type="checkbox"
+                                   class="form-check-input"
+                                   t-att-checked="batch.areAllVisibleSelected()"
+                                   t-on-change="onHeaderCheckboxChange"/>
+                        </th>
+                        <th class="o_catalog_col_product">Product</th>
+                        <th class="text-center o_catalog_col_unit">Unit</th>
+                        <th class="text-end o_catalog_col_inhand">In Hand</th>
+                        <th class="o_catalog_col_location">Location</th>
+                        <t t-if="isPurchaseMode">
+                            <th class="text-end o_catalog_col_rate">Unit Price</th>
+                            <th class="text-end o_catalog_col_rate">LPR</th>
+                            <th class="text-end o_catalog_col_rate">Cost</th>
+                            <th class="text-end o_catalog_col_rate">LSR</th>
+                        </t>
+                        <t t-else="">
+                            <th class="text-end o_catalog_col_rate">Sale Rate</th>
+                            <th class="text-end o_catalog_col_rate">LSR</th>
+                            <th class="text-end o_catalog_col_rate">Cost</th>
+                            <th class="text-end o_catalog_col_rate">LPR</th>
+                        </t>
+                        <th class="text-end o_catalog_col_qty">Quantity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-if="!records.length">
+                        <tr>
+                            <td colspan="10" class="text-center text-muted py-4">
+                                No products found. Adjust search or category filters.
+                            </td>
+                        </tr>
+                    </t>
+                    <t t-foreach="records" t-as="record" t-key="record.id">
+                        <t t-set="data" t-value="getRowData(record)"/>
+                        <t t-set="rowState" t-value="batch.getRowState(record)"/>
+                        <tr t-attf-class="o_catalog_list_row {{ rowState.checked ? 'table-primary o_catalog_row_selected' : '' }}"
+                            t-on-click="(ev) => this.onRowClick(record, ev)">
+                            <td class="text-center">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       t-att-checked="rowState.checked"
+                                       t-att-disabled="data.readOnly"
+                                       t-on-change="(ev) => this.onRowCheckboxChange(record, ev)"/>
+                            </td>
+                            <td class="fw-medium">
+                                <span t-out="data.displayName || record.data.display_name || record.data.name"/>
+                            </td>
+                            <td class="text-center text-muted">
+                                <span t-out="data.uomName || ''"/>
+                            </td>
+                            <td t-attf-class="text-end fw-semibold {{ getRowInHandNumber(record) gt 0 ? 'text-success' : 'text-danger' }}">
+                                <span t-out="getRowInHand(record)"/>
+                            </td>
+                            <td>
+                                <t t-if="data.showLocationSelect and data.locationOptions and data.locationOptions.length">
+                                    <select class="form-select form-select-sm o_catalog_location_select"
+                                            t-att-disabled="data.readOnly"
+                                            t-on-change="(ev) => this.onLocationChange(record, ev)">
+                                        <t t-foreach="data.locationOptions" t-as="loc" t-key="loc.id">
+                                            <option t-att-value="loc.id" t-att-selected="rowState.location_id === loc.id">
+                                                <t t-out="loc.label"/> (<t t-out="loc.qty"/>)
+                                            </option>
+                                        </t>
+                                    </select>
+                                </t>
+                                <t t-else="">
+                                    <span class="small text-muted" t-out="data.locationDisplay || '-'"/>
+                                </t>
+                            </td>
+                            <t t-if="isPurchaseMode">
+                                <td class="text-end"><span t-out="formatNumber(data.purchaseRate)"/></td>
+                                <td class="text-end"><span t-out="formatNumber(data.lpr)"/></td>
+                                <td class="text-end"><span t-out="formatNumber(data.cost)"/></td>
+                                <td class="text-end"><span t-out="formatNumber(data.lsr)"/></td>
+                            </t>
+                            <t t-else="">
+                                <td class="text-end"><span t-out="formatNumber(data.saleRate)"/></td>
+                                <td class="text-end"><span t-out="formatNumber(data.lsr)"/></td>
+                                <td class="text-end"><span t-out="formatNumber(data.cost)"/></td>
+                                <td class="text-end"><span t-out="formatNumber(data.lpr)"/></td>
+                            </t>
+                            <td class="text-end">
+                                <input type="number"
+                                       min="0"
+                                       step="any"
+                                       class="form-control form-control-sm text-end o_catalog_qty_input"
+                                       t-att-disabled="data.readOnly"
+                                       t-att-value="rowState.quantity"
+                                       t-on-input="(ev) => this.onQtyInput(record, ev)"
+                                       t-on-change="(ev) => this.onQtyInput(record, ev)"
+                                       t-on-focus="onQtyFocus"/>
+                            </td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table>
+        </div>
+    </t>
+</templates>

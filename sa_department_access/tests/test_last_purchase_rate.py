@@ -618,3 +618,66 @@ class TestLastPurchaseRate(TransactionCase):
         matches = dict(self.env["stock.location"].name_search("Store-", args=[("id", "in", [store_1.id, store_2.id])]))
         self.assertEqual(matches.get(store_1.id), "Store-1")
         self.assertEqual(matches.get(store_2.id), "Store-2")
+
+    def test_10_product_catalog_table_and_batch(self):
+        wh = self.env["stock.warehouse"].search([("company_id", "=", self.company.id)], limit=1)
+        store_bin = self.env["stock.location"].create({
+            "name": "Cat-Bin-1",
+            "usage": "internal",
+            "location_id": wh.lot_stock_id.id,
+            "company_id": self.company.id,
+        })
+        prod2 = self.env["product.product"].create({
+            "name": "Catalog Wire 2",
+            "type": "consu",
+            "is_storable": True,
+            "list_price": 30.0,
+            "standard_price": 18.0,
+        })
+        self.env["stock.quant"].with_context(inventory_mode=True).create({
+            "product_id": prod2.id,
+            "location_id": store_bin.id,
+            "inventory_quantity": 15.0,
+        }).action_apply_inventory()
+
+        # 1. action_add_from_catalog offers both list (table) and kanban (card) views
+        so = self.env["sale.order"].create({"partner_id": self.customer.id, "warehouse_id": wh.id})
+        act = so.action_add_from_catalog()
+        view_modes = [mode for _vid, mode in act["views"]]
+        self.assertIn("list", view_modes)
+        self.assertIn("kanban", view_modes)
+
+        # 2. Enriched catalog info includes In Hand, Location, Sale Rate, LSR, Cost, LPR
+        so_info = so._get_product_catalog_order_line_info([self.product.id, prod2.id])
+        self.assertAlmostEqual(so_info[prod2.id]["inHand"], 15.0)
+        self.assertIn("Cat-Bin-1", so_info[prod2.id]["locationDisplay"])
+        self.assertFalse(so_info[prod2.id]["isPurchase"])
+        self.assertTrue(so_info[prod2.id]["showLocationSelect"])
+        self.assertAlmostEqual(so_info[prod2.id]["cost"], 18.0)
+
+        # 3. Purchase Order catalog info + batch add multiple products in one call
+        po = self.env["purchase.order"].create({"partner_id": self.vendor.id})
+        po_act = po.action_add_from_catalog()
+        self.assertIn("list", [m for _v, m in po_act["views"]])
+        po_info = po._get_product_catalog_order_line_info([self.product.id, prod2.id])
+        self.assertTrue(po_info[prod2.id]["isPurchase"])
+        po._batch_update_catalog_lines([
+            {"product_id": self.product.id, "quantity": 3.0},
+            {"product_id": prod2.id, "quantity": 7.0},
+        ])
+        self.assertEqual(len(po.order_line), 2)
+        qty_map = {l.product_id.id: l.product_qty for l in po.order_line}
+        self.assertAlmostEqual(qty_map[self.product.id], 3.0)
+        self.assertAlmostEqual(qty_map[prod2.id], 7.0)
+
+        # 4. Customer Invoice catalog info + batch add multiple products in one call
+        inv = self.env["account.move"].create({"move_type": "out_invoice", "partner_id": self.customer.id})
+        inv_act = inv.action_add_from_catalog()
+        self.assertIn("list", [m for _v, m in inv_act["views"]])
+        inv._batch_update_catalog_lines([
+            {"product_id": self.product.id, "quantity": 2.0},
+            {"product_id": prod2.id, "quantity": 4.0},
+        ])
+        inv_qty_map = {l.product_id.id: l.quantity for l in inv.invoice_line_ids if l.display_type == "product"}
+        self.assertAlmostEqual(inv_qty_map[self.product.id], 2.0)
+        self.assertAlmostEqual(inv_qty_map[prod2.id], 4.0)

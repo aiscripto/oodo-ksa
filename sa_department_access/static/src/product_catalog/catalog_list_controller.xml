@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="sa_department_access.ProductCatalogListController" t-inherit="web.ListView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-set-slot='control-panel-create-button']" position="replace">
+            <t t-set-slot="control-panel-create-button">
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button"
+                            class="btn btn-primary o_catalog_batch_apply_btn"
+                            t-att-disabled="batchState.applying"
+                            t-on-click="onClickApplyBatch">
+                        <i class="fa fa-check me-1"/>
+                        <t t-out="applyButtonLabel"/>
+                    </button>
+                    <button type="button"
+                            class="btn btn-secondary o_catalog_back_btn"
+                            t-on-click="backToOrder">
+                        <t t-out="batchState.backLabel"/>
+                    </button>
+                </div>
+            </t>
+        </xpath>
+    </t>
+</templates>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_view_list_catalog" model="ir.ui.view">
+        <field name="name">product.view.list.catalog</field>
+        <field name="model">product.product</field>
+        <field name="arch" type="xml">
+            <list js_class="product_list_catalog" create="0" delete="0" duplicate="0">
+                <field name="id" column_invisible="True"/>
+                <field name="default_code"/>
+                <field name="display_name" string="Product"/>
+                <field name="uom_id" string="Unit"/>
+            </list>
+        </field>
+    </record>
+</odoo>

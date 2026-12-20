@@ -1,0 +1,50 @@
+.o_catalog_list_wrapper {
+    max-height: calc(100vh - 155px);
+    overflow: auto;
+}
+
+.o_catalog_list_table {
+    font-size: 0.875rem;
+}
+
+.o_catalog_list_table .o_catalog_col_check {
+    width: 38px;
+}
+
+.o_catalog_list_table .o_catalog_col_product {
+    min-width: 240px;
+}
+
+.o_catalog_list_table .o_catalog_col_unit {
+    width: 64px;
+}
+
+.o_catalog_list_table .o_catalog_col_inhand {
+    width: 86px;
+}
+
+.o_catalog_list_table .o_catalog_col_location {
+    min-width: 170px;
+}
+
+.o_catalog_list_table .o_catalog_col_rate {
+    width: 88px;
+}
+
+.o_catalog_list_table .o_catalog_col_qty {
+    width: 105px;
+}
+
+.o_catalog_list_row {
+    cursor: pointer;
+}
+
+.o_catalog_qty_input {
+    width: 92px;
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.o_catalog_location_select {
+    min-width: 155px;
+}
