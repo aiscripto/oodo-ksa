@@ -518,7 +518,7 @@ class TestLastPurchaseRate(TransactionCase):
             self.assertEqual(vdoc.xpath(f"//field[@name='{fld_name}']")[0].get("string"), "Unit")
 
     def test_08_tax_invoice_report_format(self):
-        wh = self.warehouse
+        wh = self.env["stock.warehouse"].search([("company_id", "=", self.company.id)], limit=1)
         store_bin = self.env["stock.location"].create({
             "name": "BIN-R7",
             "usage": "internal",
