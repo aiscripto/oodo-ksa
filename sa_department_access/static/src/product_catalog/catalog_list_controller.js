@@ -180,7 +180,7 @@ export class ProductCatalogListController extends ListController {
     get applyButtonLabel() {
         const n = this.pendingItemsToApply.length;
         if (n > 0) {
-            return _t("%s (%s)", this.batchState.applyVerb, n);
+            return `${this.batchState.applyVerb} (${n})`;
         }
         return this.batchState.applyVerb;
     }

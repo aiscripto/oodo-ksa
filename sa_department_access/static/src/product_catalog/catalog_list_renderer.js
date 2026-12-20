@@ -4,19 +4,21 @@ import { Component } from "@odoo/owl";
 
 export class ProductCatalogListRenderer extends Component {
     static template = "sa_department_access.ProductCatalogListRenderer";
-    static props = {
-        list: Object,
-        activeActions: { type: Object, optional: true },
-        archInfo: { type: Object, optional: true },
-        allowSelectors: { type: Boolean, optional: true },
-        editable: { type: [String, Boolean], optional: true },
-        onOpenFormView: { type: Function, optional: true },
-        hasOpenFormViewButton: { type: Boolean, optional: true },
-        openRecord: { type: Function, optional: true },
-        noContentHelp: { type: String, optional: true },
-        onAdd: { type: Function, optional: true },
-        optionalActiveFields: { type: Object, optional: true },
-    };
+    static props = [
+        "activeActions?",
+        "list",
+        "archInfo",
+        "openRecord",
+        "onAdd?",
+        "cycleOnTab?",
+        "allowSelectors?",
+        "editable?",
+        "onOpenFormView?",
+        "hasOpenFormViewButton?",
+        "noContentHelp?",
+        "nestedKeyOptionalFieldsData?",
+        "optionalActiveFields?",
+    ];
 
     get batch() {
         return this.env.catalogBatch;
