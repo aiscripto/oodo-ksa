@@ -42,7 +42,7 @@
                 <attribute name="string">Quantity</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='product_uom'][not(@column_invisible)]" position="attributes">
-                <attribute name="string">UOM</attribute>
+                <attribute name="string">Unit</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='product_packaging_qty']" position="attributes">
                 <attribute name="optional">hide</attribute>
@@ -54,9 +54,9 @@
                 <attribute name="string">Unit Price</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='price_unit']" position="after">
-                <field name="last_purchase_rate" string="LPR" optional="show"/>
                 <field name="last_sale_rate" string="LSR" optional="show"/>
                 <field name="line_cost" string="Cost" optional="show"/>
+                <field name="last_purchase_rate" string="LPR" optional="show"/>
                 <field name="line_margin_percent" string="MR %" widget="percentage" optional="hide"/>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='tax_id']" position="attributes">

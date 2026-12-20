@@ -326,8 +326,10 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertIn('name="partner_invoice_id"', arch)
         self.assertIn('name="partner_shipping_id"', arch)
         self.assertIn('string="Branch"', arch)
-        for expected_col in ('string="On Hand"', 'string="UOM"', 'string="LPR"', 'string="LSR"', 'string="Cost"', 'string="MR %"', 'string="Location"', 'string="Unit Price"', 'string="Taxes"'):
+        for expected_col in ('string="On Hand"', 'string="Unit"', 'string="LPR"', 'string="LSR"', 'string="Cost"', 'string="MR %"', 'string="Location"', 'string="Unit Price"', 'string="Taxes"'):
             self.assertIn(expected_col, arch)
+        self.assertLess(arch.index('name="last_sale_rate"'), arch.index('name="line_cost"'))
+        self.assertLess(arch.index('name="line_cost"'), arch.index('name="last_purchase_rate"'))
 
         # Verify Cost & MR % calculation on SO line
         self.product.with_company(self.company).standard_price = 10.0
