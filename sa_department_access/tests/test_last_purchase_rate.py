@@ -299,3 +299,26 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertEqual(multi_slip_str.count("Store-1 (1"), 1)
         multi_inv = so_multi._create_invoices()
         self.assertFalse(multi_inv.narration)
+
+    def test_05_quotation_header_credit_summary(self):
+        cust = self.env["res.partner"].create({
+            "name": "Header Credit Cust",
+            "customer_rank": 1,
+            "use_partner_credit_limit": True,
+            "credit_limit": 500.0,
+        })
+        inv = self.env["account.move"].create({
+            "move_type": "out_invoice",
+            "partner_id": cust.id,
+            "invoice_date": fields.Date.today(),
+            "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 2.0, "price_unit": 75.0, "tax_ids": [(5, 0, 0)]})],
+        })
+        inv.action_post()
+
+        so = self.env["sale.order"].create({
+            "partner_id": cust.id,
+            "client_order_ref": "PO-CUST-99",
+        })
+        self.assertAlmostEqual(so.partner_credit_limit, 500.0)
+        self.assertAlmostEqual(so.partner_outstanding_balance, 150.0)
+        self.assertEqual(so.client_order_ref, "PO-CUST-99")

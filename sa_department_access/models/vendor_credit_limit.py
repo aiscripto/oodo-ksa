@@ -250,8 +250,38 @@ class PurchaseOrder(models.Model):
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
+    company_currency_id = fields.Many2one(
+        "res.currency",
+        related="company_id.currency_id",
+        readonly=True,
+    )
+    partner_credit_limit = fields.Float(
+        string="Credit Limit",
+        compute="_compute_partner_credit_summary",
+        digits="Product Price",
+        help="Credit limit specific to this customer.",
+    )
+    partner_outstanding_balance = fields.Monetary(
+        string="Outstanding Balance",
+        compute="_compute_partner_credit_summary",
+        currency_field="company_currency_id",
+    )
     show_customer_credit_warning = fields.Boolean(compute="_compute_customer_credit_limit_warning")
     customer_credit_limit_warning = fields.Text(compute="_compute_customer_credit_limit_warning")
+
+    @api.depends("partner_id", "company_id", "state")
+    def _compute_partner_credit_summary(self):
+        for order in self:
+            if not order.partner_id:
+                order.partner_credit_limit = 0.0
+                order.partner_outstanding_balance = 0.0
+                continue
+            comp = order.company_id or self.env.company
+            comm = order.partner_id.commercial_partner_id.sudo().with_company(comp)
+            order.partner_credit_limit = (
+                comm.credit_limit or 0.0
+            ) if comm.use_partner_credit_limit else 0.0
+            order.partner_outstanding_balance = comm.credit or 0.0
 
     def _get_customer_credit_evaluation(self):
         self.ensure_one()

@@ -52,7 +52,7 @@
         </field>
     </record>
 
-    <!-- Alert Banner on Sales Order -->
+    <!-- Alert Banner & Header Credit Summary on Sales Order -->
     <record id="view_sale_order_form_customer_credit_limit" model="ir.ui.view">
         <field name="name">sale.order.form.customer.credit.limit</field>
         <field name="model">sale.order</field>
@@ -63,6 +63,12 @@
                 <div class="alert alert-danger mb-2" role="alert" invisible="not show_customer_credit_warning">
                     <field name="customer_credit_limit_warning" readonly="1" nolabel="1"/>
                 </div>
+            </xpath>
+            <xpath expr="//group[@name='order_details']//field[@name='payment_term_id']" position="after">
+                <field name="company_currency_id" invisible="1"/>
+                <field name="partner_credit_limit"/>
+                <field name="partner_outstanding_balance"/>
+                <xpath expr="//group[@name='sales_person']//field[@name='client_order_ref']" position="move"/>
             </xpath>
         </field>
     </record>
