@@ -1,0 +1,31 @@
+/* Narrow the right-side Chatter panel on desktop forms to give the left form sheet & line tables more width */
+.o_form_view .o_form_renderer:has(> .o-mail-Form-chatter.o-aside) {
+    max-width: 100%;
+}
+
+.o_form_view .o_form_sheet_bg:has(+ .o-mail-Form-chatter.o-aside) {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.o_form_view .o-mail-ChatterContainer.o-aside,
+.o_form_view .o-mail-Form-chatter.o-aside {
+    flex: 0 0 320px;
+    width: 320px;
+    min-width: 300px;
+    max-width: 320px;
+}
+
+.o_form_view .o-mail-Form-chatter.o-aside .o-mail-Chatter-topbar {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+.o_form_view .o-mail-Form-chatter.o-aside .o-mail-Chatter-topbar .btn {
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+    font-size: 0.8125rem;
+}

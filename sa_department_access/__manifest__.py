@@ -16,6 +16,11 @@
         "views/report_prepared_by_views.xml",
         "views/store_location_note_views.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "sa_department_access/static/src/scss/form_layout.scss",
+        ],
+    },
     "installable": True,
     "license": "LGPL-3",
 }
