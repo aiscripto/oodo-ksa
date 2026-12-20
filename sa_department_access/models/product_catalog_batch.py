@@ -62,8 +62,9 @@ class ProductCatalogMixin(models.AbstractModel):
             "fiscal_position": getattr(self, "fiscal_position_id", False) or False,
         }
 
-    def _get_product_catalog_order_line_info(self, product_ids, child_field=False, **kwargs):
-        info = super()._get_product_catalog_order_line_info(list(product_ids), child_field=child_field, **kwargs)
+    def _get_product_catalog_table_info(self, product_ids, child_field=False, **kwargs):
+        """Return enriched catalog row data for the Table view without polluting Kanban props."""
+        info = self._get_product_catalog_order_line_info(list(product_ids), child_field=child_field, **kwargs)
         if not info or not self:
             return info
 

@@ -648,20 +648,25 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertEqual([m for _v, m in multi_act["views"]][:2], ["list", "kanban"])
         self.assertEqual(multi_act["context"].get("order_id"), so.id)
 
-        # 2. Enriched catalog info includes In Hand, Location, Sale Rate, LSR, Cost, LPR
-        so_info = so._get_product_catalog_order_line_info([self.product.id, prod2.id])
+        # 2. Enriched catalog info includes In Hand, Location, Sale Rate, LSR, Cost, LPR without polluting Kanban props
+        so_info = so._get_product_catalog_table_info([self.product.id, prod2.id])
         self.assertAlmostEqual(so_info[prod2.id]["inHand"], 15.0)
         self.assertIn("Cat-Bin-1", so_info[prod2.id]["locationDisplay"])
         self.assertFalse(so_info[prod2.id]["isPurchase"])
         self.assertTrue(so_info[prod2.id]["showLocationSelect"])
         self.assertAlmostEqual(so_info[prod2.id]["cost"], 18.0)
 
+        # Ensure standard Kanban endpoint payload stays clean (no unknown Owl props)
+        kanban_info = so._get_product_catalog_order_line_info([prod2.id])
+        self.assertNotIn("displayName", kanban_info[prod2.id])
+        self.assertNotIn("inHand", kanban_info[prod2.id])
+
         # 3. Purchase Order catalog info + batch add multiple products in one call
         vendor = self.env["res.partner"].create({"name": "Catalog Vendor", "supplier_rank": 1})
         po = self.env["purchase.order"].create({"partner_id": vendor.id})
         po_act = po.action_add_multiple_products()
         self.assertEqual([m for _v, m in po_act["views"]][:2], ["list", "kanban"])
-        po_info = po._get_product_catalog_order_line_info([self.product.id, prod2.id])
+        po_info = po._get_product_catalog_table_info([self.product.id, prod2.id])
         self.assertTrue(po_info[prod2.id]["isPurchase"])
         po._batch_update_catalog_lines([
             {"product_id": self.product.id, "quantity": 3.0},
