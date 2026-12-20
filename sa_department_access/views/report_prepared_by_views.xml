@@ -1,26 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- 1. GCC / KSA Bilingual Invoice, Credit Note, Vendor Bill & Refund -->
-    <template id="report_arabic_english_invoice_prepared_by" inherit_id="l10n_gcc_invoice.arabic_english_invoice">
-        <xpath expr="//div[@id='informations']" position="attributes">
-            <attribute name="t-if">o.invoice_date or (o.invoice_date_due and o.move_type == 'out_invoice' and o.state == 'posted') or o.invoice_origin or o.partner_id.ref or o.ref or o.create_uid</attribute>
-        </xpath>
-        <xpath expr="//div[@id='informations']" position="inside">
-            <div class="row" t-if="o.create_uid" name="prepared_by">
-                <div class="col-2 offset-6">
-                    <strong style="white-space:nowrap">Prepared By:</strong>
-                </div>
-                <div class="col-2">
-                    <span t-out="o._get_prepared_by_name()"/>
-                </div>
-                <div class="col-2 text-end">
-                    <strong style="white-space:nowrap">: أعدت بواسطة</strong>
-                </div>
-            </div>
-        </xpath>
-    </template>
-
-    <!-- 2. Standard Non-GCC Invoice / Vendor Bill Fallback -->
+    <!-- 1. Standard Non-GCC Invoice / Vendor Bill Fallback -->
     <template id="report_invoice_document_prepared_by" inherit_id="account.report_invoice_document">
         <xpath expr="//div[@id='informations']" position="attributes">
             <attribute name="t-if">o.invoice_date or (o.invoice_date_due and o.move_type == 'out_invoice' and o.state == 'posted') or o.delivery_date or o.invoice_origin or o.partner_id.ref or o.ref or o.invoice_incoterm_id or o.create_uid</attribute>

@@ -516,3 +516,84 @@ class TestLastPurchaseRate(TransactionCase):
             varch = self.env[model_name].get_view(view_id=vid, view_type="list")["arch"]
             vdoc = etree.fromstring(varch.encode("utf-8"))
             self.assertEqual(vdoc.xpath(f"//field[@name='{fld_name}']")[0].get("string"), "Unit")
+
+    def test_08_tax_invoice_report_format(self):
+        wh = self.warehouse
+        store_bin = self.env["stock.location"].create({
+            "name": "BIN-R7",
+            "usage": "internal",
+            "location_id": wh.lot_stock_id.id,
+            "company_id": self.company.id,
+        })
+        self.env["stock.quant"].with_context(inventory_mode=True).create({
+            "product_id": self.product.id,
+            "location_id": store_bin.id,
+            "inventory_quantity": 20.0,
+        }).action_apply_inventory()
+
+        sa_country = self.env.ref("base.sa")
+        self.company.write({
+            "country_id": sa_country.id,
+            "vat": "314988599900003",
+            "street": "Bldg 42",
+            "city": "Riyadh",
+            "zip": "14515",
+        })
+        self.company.partner_id.additional_info = "2211"
+
+        buyer = self.env["res.partner"].create({
+            "name": "Al Amal Trading Co",
+            "customer_rank": 1,
+            "country_id": sa_country.id,
+            "street": "Bldg 88",
+            "city": "Jeddah",
+            "zip": "21432",
+            "additional_info": "4455",
+            "vat": "300000000000003",
+        })
+
+        so = self.env["sale.order"].create({
+            "partner_id": buyer.id,
+            "warehouse_id": wh.id,
+            "client_order_ref": "PO-BUYER-777",
+            "order_line": [(0, 0, {
+                "product_id": self.product.id,
+                "line_location_id": store_bin.id,
+                "product_uom_qty": 4.0,
+                "price_unit": 50.0,
+                "tax_id": [(5, 0, 0)],
+            })],
+        })
+        so.action_confirm()
+        picking = so.picking_ids.filtered(lambda p: p.picking_type_code == "outgoing")[:1]
+        for ml in picking.move_line_ids:
+            ml.quantity = 4.0
+        picking.button_validate()
+
+        inv = so._create_invoices()
+        inv.invoice_date = fields.Date.today()
+        inv.action_post()
+
+        html_bytes, _ = self.env["ir.actions.report"]._render_qweb_html("account.report_invoice", inv.ids)
+        html = html_bytes.decode("utf-8")
+
+        for expected in (
+            "Tax Invoice", "فاتورة ضريبية",
+            "Invoice Number", "Quotation Number", "Invoice Issue Date",
+            "Delivery Order Number", "Date of Supply", "Customer Reference",
+            "Seller:", "Buyer:", "Building No:", "Additional No:", "Vat Number:",
+            "Item Description", "Unit", "Location", "Qty", "Rate", "Gross", "Tax", "Including Vat",
+            "Total Amount:", "Total (Excluding VAT)", "Total VAT Amount", "Receiver", "Salesman", "Accountant",
+            inv.name, so.name, picking.name, "PO-BUYER-777",
+            self.company.name, "Al Amal Trading Co", "Bldg 42", "Bldg 88", "2211", "4455",
+            "314988599900003", "300000000000003", "BIN-R7", "200.00",
+        ):
+            self.assertIn(expected, html)
+
+        # Ensure sample screenshot dynamic values were NOT hardcoded
+        for sample_text in ("INV/RY/2026/04380", "SO/RY/2026/05091", "310315145300003", "Head Office"):
+            self.assertNotIn(sample_text, html)
+
+        # Verify PDF renders cleanly via wkhtmltopdf
+        pdf_bytes, _ = self.env["ir.actions.report"]._render_qweb_pdf("account.report_invoice", inv.ids)
+        self.assertTrue(pdf_bytes.startswith(b"%PDF"))
