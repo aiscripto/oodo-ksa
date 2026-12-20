@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="sa_modern_login_layout" inherit_id="web.login_layout" priority="50">
+        <xpath expr="//t[@t-set='body_classname']" position="replace">
+            <t t-set="body_classname" t-value="'sa_login_page'"/>
+        </xpath>
+        <xpath expr="//div[hasclass('container')]" position="replace">
+            <t t-set="_co" t-value="res_company or False"/>
+            <t t-set="_co_name" t-value="_co.name if _co else 'FayyadERP'"/>
+            <t t-set="_co_vat" t-value="_co.vat if _co else False"/>
+            <t t-set="_wh_names" t-value="request.env['stock.warehouse'].sudo().search([('company_id', '=', _co.id)]).mapped('name') if (_co and request and getattr(request, 'db', False)) else []"/>
+
+            <div class="sa_login_shell">
+                <aside class="sa_login_brand_pane" aria-label="Company Portal">
+                    <div class="sa_login_brand_top">
+                        <div class="sa_login_crest">
+                            <img t-attf-src="/web/binary/company_logo{{ '?dbname=' + db if db else '' }}"
+                                 t-att-alt="_co_name"
+                                 class="sa_login_logo"/>
+                        </div>
+                        <h1 class="sa_login_company_name" t-out="_co_name"/>
+                        <p class="sa_login_tagline">
+                            ZATCA Phase-2 Tax Invoicing, Multi-Store Inventory &amp; Branch Accounting Portal
+                        </p>
+                    </div>
+                    <div class="sa_login_brand_footer">
+                        <div t-if="_wh_names" class="sa_login_branches">
+                            <t t-foreach="_wh_names" t-as="wh_name">
+                                <span class="sa_login_branch_item" t-out="wh_name"/>
+                                <span t-if="not wh_name_last" class="sa_login_sep" aria-hidden="true">/</span>
+                            </t>
+                        </div>
+                        <div t-if="_co_vat" class="sa_login_vat">
+                            <span>VAT</span>
+                            <strong t-out="_co_vat"/>
+                        </div>
+                    </div>
+                </aside>
+
+                <main class="sa_login_form_pane">
+                    <div t-attf-class="sa_login_card {{login_card_classes}} o_database_list">
+                        <div class="sa_login_mobile_brand">
+                            <img t-attf-src="/web/binary/company_logo{{ '?dbname=' + db if db else '' }}"
+                                 t-att-alt="_co_name"
+                                 class="sa_login_mobile_logo"/>
+                            <span class="sa_login_mobile_name" t-out="_co_name"/>
+                        </div>
+                        <t t-out="0"/>
+                        <div class="sa_login_card_footer" t-if="not disable_footer">
+                            <span t-if="db" class="sa_login_db_badge" t-out="db"/>
+                            <div class="sa_login_footer_links">
+                                <t t-if="not disable_database_manager">
+                                    <a href="/web/database/manager">Manage Databases</a>
+                                </t>
+                                <a href="https://www.odoo.com?utm_source=db&amp;utm_medium=auth" target="_blank" rel="noopener">Powered by Odoo</a>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="sa_modern_login_form" inherit_id="web.login" priority="50">
+        <xpath expr="//form[hasclass('oe_login_form')]" position="before">
+            <div class="sa_login_heading_group">
+                <h2 class="sa_login_heading">Sign in to ERP</h2>
+                <p class="sa_login_subheading">Enter your account credentials to continue.</p>
+            </div>
+        </xpath>
+    </template>
+</odoo>

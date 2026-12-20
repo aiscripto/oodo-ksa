@@ -710,3 +710,43 @@ class TestLastPurchaseRate(TransactionCase):
         for model_name in ("sale.order", "account.move", "purchase.order", "stock.picking"):
             arch = self.env[model_name].get_view(view_type="form")["arch"]
             self.assertIn('name="action_add_multiple_products"', arch)
+
+    def test_11_modern_login_page(self):
+        from types import SimpleNamespace
+        fake_req = SimpleNamespace(
+            csrf_token=lambda: "test_csrf",
+            db=self.env.cr.dbname,
+            env=self.env,
+            httprequest=SimpleNamespace(url="http://localhost/web/login", method="GET"),
+        )
+        html_bytes = self.env["ir.qweb"]._render(
+            "web.login",
+            {
+                "res_company": self.company,
+                "db": self.env.cr.dbname,
+                "databases": [self.env.cr.dbname],
+                "login": "admin",
+                "error": False,
+                "message": False,
+                "redirect": "/odoo",
+                "disable_footer": False,
+                "disable_database_manager": True,
+                "debug": False,
+                "request": fake_req,
+            },
+        )
+        html = html_bytes if isinstance(html_bytes, str) else html_bytes.decode("utf-8")
+        for expected in (
+            "sa_login_page",
+            "sa_login_shell",
+            "sa_login_brand_pane",
+            "sa_login_card",
+            "Sign in to ERP",
+            self.company.name,
+            "/web/binary/company_logo",
+            'name="login"',
+            'name="password"',
+            'name="csrf_token"',
+            "o_login_auth",
+        ):
+            self.assertIn(expected, html)
