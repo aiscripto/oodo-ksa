@@ -37,10 +37,10 @@
                 <attribute name="string">Taxes</attribute>
                 <attribute name="width">72px</attribute>
             </xpath>
-            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_subtotal'][@string='Amount']" position="attributes">
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_subtotal']" position="attributes">
                 <attribute name="width">84px</attribute>
             </xpath>
-            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_total'][@string='Amount']" position="attributes">
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_total']" position="attributes">
                 <attribute name="width">84px</attribute>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//form//field[@name='price_unit']" position="after">
@@ -134,10 +134,10 @@
             <xpath expr="//field[@name='order_line']//list//field[@name='discount']" position="attributes">
                 <attribute name="optional">hide</attribute>
             </xpath>
-            <xpath expr="//field[@name='order_line']//list//field[@name='price_subtotal'][@string='Amount']" position="attributes">
+            <xpath expr="//field[@name='order_line']//list//field[@name='price_subtotal'][not(@optional)]" position="attributes">
                 <attribute name="width">84px</attribute>
             </xpath>
-            <xpath expr="//field[@name='order_line']//list//field[@name='price_total'][@string='Amount']" position="attributes">
+            <xpath expr="//field[@name='order_line']//list//field[@name='price_total'][not(@optional)]" position="attributes">
                 <attribute name="width">84px</attribute>
             </xpath>
         </field>
