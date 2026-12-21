@@ -67,6 +67,7 @@ class SaleOrderBarcode(models.Model):
     _inherit = ["sale.order", "barcodes.barcode_events_mixin"]
 
     last_scan_message = fields.Char(string="Last Scan", readonly=True, copy=False)
+    scan_location_id = fields.Many2one("stock.location", string="Scan Location", copy=False, store=False)
 
     def on_barcode_scanned(self, barcode):
         self.ensure_one()
@@ -80,7 +81,7 @@ class SaleOrderBarcode(models.Model):
         company = self.company_id or self.env.company
         loc = _find_barcode_location(self.env, code, company, warehouse=self.warehouse_id)
         if loc:
-            self.store_location_id = loc.id
+            self.scan_location_id = loc.id
             self.last_scan_message = f"Location: {_format_sale_location_label(loc)}"
             return
 
@@ -95,7 +96,7 @@ class SaleOrderBarcode(models.Model):
             }
 
         active_loc = (
-            self.store_location_id
+            self.scan_location_id
             or (self.warehouse_id.lot_stock_id if self.warehouse_id else False)
         )
         existing = self.order_line.filtered(
@@ -191,7 +192,6 @@ class AccountMoveBarcode(models.Model):
             new_qty = existing.quantity
         else:
             new_line = self.env["account.move.line"].new({
-                "move_id": self.id,
                 "product_id": prod.id,
                 "quantity": 1.0,
                 "display_type": "product",

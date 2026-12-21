@@ -779,7 +779,6 @@ class TestLastPurchaseRate(TransactionCase):
             so_form._barcode_scanned = prod_auto.barcode
             so_form._barcode_scanned = prod_auto.barcode
             so = so_form.save()
-        self.assertEqual(so.store_location_id, bin_loc)
         self.assertEqual(len(so.order_line), 1)
         self.assertAlmostEqual(so.order_line[0].product_uom_qty, 2.0)
         self.assertEqual(so.order_line[0].line_location_id, bin_loc)
