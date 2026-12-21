@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="sa_department_access.SaAppDashboard">
+        <div class="sa_app_dash"
+             t-att-class="{ 'is-overlay': props.isOverlay }"
+             t-on-click="onBackdropClick">
+            <div class="sa_app_dash_shell" role="region" aria-label="Applications Dashboard">
+
+                <!-- Header: Greeting, Search & Close -->
+                <header class="sa_app_dash_header">
+                    <div class="sa_app_dash_identity">
+                        <div class="sa_app_dash_greeting" t-esc="greeting"/>
+                        <div class="sa_app_dash_submeta">
+                            <span t-if="companyName" class="sa_app_dash_company_pill">
+                                <i class="fa fa-building-o me-1" aria-hidden="true"/>
+                                <t t-esc="companyName"/>
+                            </span>
+                            <span class="sa_app_dash_count_pill">
+                                <t t-esc="filteredApps.length"/> modules
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="sa_app_dash_controls">
+                        <div class="sa_app_dash_search_wrap">
+                            <i class="fa fa-search sa_app_dash_search_icon" aria-hidden="true"/>
+                            <input type="text"
+                                   t-ref="searchInput"
+                                   class="sa_app_dash_search_input"
+                                   placeholder="Search modules (e.g. Sales, Purchase, Inventory)..."
+                                   t-att-value="state.query"
+                                   t-on-input="onSearchInput"
+                                   t-on-keydown="onSearchKeydown"
+                                   aria-label="Search modules"/>
+                            <button t-if="state.query"
+                                    type="button"
+                                    class="sa_app_dash_clear_btn"
+                                    title="Clear search"
+                                    t-on-click="clearSearch">
+                                <i class="fa fa-times" aria-hidden="true"/>
+                            </button>
+                            <kbd t-else="" class="sa_app_dash_kbd">/</kbd>
+                        </div>
+
+                        <button t-if="props.isOverlay"
+                                type="button"
+                                class="sa_app_dash_close_btn"
+                                title="Close (Esc)"
+                                aria-label="Close Applications Dashboard"
+                                t-on-click="() => props.onClose &amp;&amp; props.onClose()">
+                            <i class="oi oi-close" aria-hidden="true"/>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- App Icon Grid -->
+                <div t-if="filteredApps.length" class="sa_app_grid" role="list">
+                    <t t-foreach="filteredApps" t-as="app" t-key="app.id">
+                        <a class="sa_app_tile"
+                           t-att-class="{
+                               'is-current': currentAppId === app.id,
+                               'is-selected': state.activeIndex === app_index,
+                           }"
+                           t-att-href="app.href"
+                           t-att-data-menu-xmlid="app.xmlid"
+                           t-att-data-section="app.id"
+                           role="listitem"
+                           t-on-click="(ev) => this.openApp(app, ev)"
+                           t-on-mouseenter="() => { this.state.activeIndex = app_index; }">
+
+                            <span t-if="currentAppId === app.id" class="sa_app_active_badge" title="Current module">
+                                Active
+                            </span>
+
+                            <div class="sa_app_icon_box"
+                                 t-att-class="{ 'has-custom-icon': !app.webIconData }"
+                                 t-att-style="!app.webIconData ? ('background: ' + app.fallbackGradient) : ''">
+                                <img t-if="app.webIconData"
+                                     class="sa_app_icon_img"
+                                     t-att-src="app.webIconData"
+                                     t-att-alt="app.name"/>
+                                <i t-else=""
+                                   t-attf-class="fa {{app.fallbackIcon}} sa_app_icon_fa"
+                                   aria-hidden="true"/>
+                            </div>
+
+                            <div class="sa_app_tile_text">
+                                <span class="sa_app_tile_name" t-esc="app.name"/>
+                                <span class="sa_app_tile_sub" t-esc="app.subtitle"/>
+                            </div>
+                        </a>
+                    </t>
+                </div>
+
+                <!-- Empty Search State -->
+                <div t-else="" class="sa_app_dash_empty">
+                    <i class="fa fa-search sa_app_dash_empty_icon" aria-hidden="true"/>
+                    <div class="sa_app_dash_empty_title">
+                        No modules match "<t t-esc="state.query"/>"
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mt-2" t-on-click="clearSearch">
+                        Show all modules
+                    </button>
+                </div>
+
+                <!-- Quick Operations Strip -->
+                <footer t-if="visibleShortcuts.length" class="sa_app_quick_strip">
+                    <span class="sa_app_quick_label">Quick Actions</span>
+                    <div class="sa_app_quick_list">
+                        <t t-foreach="visibleShortcuts" t-as="sc" t-key="sc.id">
+                            <button type="button"
+                                    class="sa_app_quick_btn"
+                                    t-on-click="() => this.openQuickShortcut(sc)">
+                                <i t-attf-class="fa {{sc.icon}}" aria-hidden="true"/>
+                                <span t-esc="sc.label"/>
+                            </button>
+                        </t>
+                    </div>
+                </footer>
+
+            </div>
+        </div>
+    </t>
+
+    <t t-name="sa_department_access.SaAppLauncherAction">
+        <div class="o_action sa_app_launcher_action">
+            <SaAppDashboard isOverlay="false"/>
+        </div>
+    </t>
+
+    <!-- Replace NavBar plaintext Dropdown with Icon Dashboard Button + Overlay -->
+    <t t-inherit="web.NavBar.AppsMenu" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_navbar_apps_menu')]" position="replace">
+            <div t-if="!isScopedApp" class="o_navbar_apps_menu">
+                <button type="button"
+                        class="sa_apps_grid_btn"
+                        t-att-class="{ 'is-open': state.isAppDashboardOpened }"
+                        data-hotkey="h"
+                        title="Applications Dashboard (Alt+H)"
+                        aria-label="Applications Dashboard"
+                        t-on-click="toggleAppDashboard">
+                    <i class="oi oi-apps"/>
+                </button>
+            </div>
+        </xpath>
+        <xpath expr="//t[@t-else='']" position="after">
+            <t t-portal="'body'">
+                <SaAppDashboard t-if="state.isAppDashboardOpened"
+                                isOverlay="true"
+                                onClose="() => this.closeAppDashboard()"/>
+            </t>
+        </xpath>
+    </t>
+
+</templates>

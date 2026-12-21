@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_app_launcher" model="ir.actions.client">
+        <field name="name">Applications</field>
+        <field name="tag">sa_department_access.app_launcher</field>
+    </record>
+</odoo>

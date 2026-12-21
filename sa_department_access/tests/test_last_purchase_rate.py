@@ -834,3 +834,25 @@ class TestLastPurchaseRate(TransactionCase):
             "sa_department_access.action_report_location_barcode_50x25", bin_loc.ids
         )
         self.assertTrue(loc_pdf.startswith(b"%PDF"))
+
+    def test_13_app_launcher_dashboard_registered(self):
+        action = self.env.ref("sa_department_access.action_app_launcher", raise_if_not_found=False)
+        self.assertTrue(action)
+        self.assertEqual(action._name, "ir.actions.client")
+        self.assertEqual(action.tag, "sa_department_access.app_launcher")
+
+        for xmlid in (
+            "sale.action_quotations_with_onboarding",
+            "account.action_move_out_invoice_type",
+            "purchase.purchase_rfq",
+            "stock.action_picking_tree_all",
+            "sa_department_access.action_sa_barcode_inventory_wizard",
+        ):
+            self.assertTrue(self.env.ref(xmlid, raise_if_not_found=False), f"Missing {xmlid}")
+
+        menus = self.env["ir.ui.menu"].load_web_menus(False)
+        root_ids = menus.get("root", {}).get("children", [])
+        self.assertTrue(root_ids)
+        xmlids = {menus[mid].get("xmlid") for mid in root_ids if mid in menus}
+        self.assertIn("sale.sale_menu_root", xmlids)
+        self.assertIn("purchase.menu_purchase_root", xmlids)
