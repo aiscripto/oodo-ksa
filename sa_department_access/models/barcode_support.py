@@ -111,7 +111,6 @@ class SaleOrderBarcode(models.Model):
             target_line = existing
         else:
             line_vals = {
-                "order_id": self.id,
                 "product_id": prod.id,
                 "product_uom_qty": 1.0,
                 "sequence": ((self.order_line and max(self.order_line.mapped("sequence")) + 1) or 10),
@@ -235,12 +234,15 @@ class PurchaseOrderBarcode(models.Model):
             new_qty = existing.product_qty
         else:
             new_line = self.env["purchase.order.line"].new({
-                "order_id": self.id,
                 "product_id": prod.id,
+                "product_uom": (prod.uom_po_id or prod.uom_id).id,
                 "product_qty": 1.0,
                 "sequence": ((self.order_line and max(self.order_line.mapped("sequence")) + 1) or 10),
             })
             self.order_line += new_line
+            if hasattr(new_line, "onchange_product_id"):
+                new_line.onchange_product_id()
+            new_line.product_qty = 1.0
             new_qty = new_line.product_qty
         self.last_scan_message = f"{prod.display_name} -> Qty {new_qty:g}"
 
@@ -305,7 +307,6 @@ class StockPickingBarcode(models.Model):
                 dest_loc = self.scan_location_id if (self.scan_location_id and self.picking_type_code == "incoming") else self.location_dest_id
                 new_move = self.env["stock.move"].new({
                     "name": prod.display_name or prod.name,
-                    "picking_id": self.id,
                     "product_id": prod.id,
                     "product_uom_qty": 1.0,
                     "product_uom": prod.uom_id.id,
@@ -400,7 +401,6 @@ class SaBarcodeInventoryWizard(models.TransientModel):
         else:
             sys_qty = prod.sudo().with_company(company).with_context(location=self.location_id.id).qty_available
             new_line = self.env["sa.barcode.inventory.wizard.line"].new({
-                "wizard_id": self.id,
                 "product_id": prod.id,
                 "system_qty": sys_qty,
                 "counted_qty": 1.0,
