@@ -6,3 +6,5 @@ access_sa_user_role_admin,sa.user.role.admin,model_sa_user_role,base.group_syste
 access_res_users_dept_admin,res.users.dept.admin,base.model_res_users,sa_department_access.group_department_admin,1,1,1,0
 access_change_password_wizard_dept_admin,change.password.wizard.dept.admin,base.model_change_password_wizard,sa_department_access.group_department_admin,1,1,1,0
 access_change_password_user_dept_admin,change.password.user.dept.admin,base.model_change_password_user,sa_department_access.group_department_admin,1,1,1,0
+access_sa_barcode_inventory_wizard_user,sa.barcode.inventory.wizard.user,model_sa_barcode_inventory_wizard,base.group_user,1,1,1,1
+access_sa_barcode_inventory_wizard_line_user,sa.barcode.inventory.wizard.line.user,model_sa_barcode_inventory_wizard_line,base.group_user,1,1,1,1

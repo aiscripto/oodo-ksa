@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_barcode_50x25" model="report.paperformat">
+        <field name="name">Thermal Barcode Label (50x25mm)</field>
+        <field name="default" eval="False"/>
+        <field name="format">custom</field>
+        <field name="page_width">50</field>
+        <field name="page_height">25</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">1</field>
+        <field name="margin_bottom">1</field>
+        <field name="margin_left">2</field>
+        <field name="margin_right">2</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">96</field>
+    </record>
+
+    <template id="report_product_barcode_50x25_template">
+        <t t-call="web.basic_layout">
+            <div class="page" style="font-family: Arial, sans-serif; margin: 0; padding: 0;">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-set="prod" t-value="doc.product_variant_id if doc._name == 'product.template' else doc"/>
+                    <t t-set="code_val" t-value="prod.barcode or prod.default_code or ''"/>
+                    <div style="page-break-after: always; text-align: center; padding: 1px 2px;">
+                        <div style="font-size: 7px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #222;">
+                            <t t-out="doc.company_id.name if doc.company_id else env.company.name"/>
+                        </div>
+                        <div style="font-size: 8px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;">
+                            <t t-out="doc.display_name"/>
+                        </div>
+                        <div t-if="code_val" style="margin: 2px auto 1px;">
+                            <img t-att-src="'/report/barcode/?barcode_type=Code128&amp;value=%s&amp;width=320&amp;height=64&amp;humanreadable=1' % quote_plus(code_val)"
+                                 style="max-width: 44mm; height: 9mm; display: inline-block;"
+                                 alt="Barcode"/>
+                        </div>
+                        <div style="font-size: 8px; font-weight: 700;">
+                            <span t-out="doc.list_price" t-options='{"widget": "float", "precision": 2}'/>
+                            <span t-out="(doc.currency_id or env.company.currency_id).symbol or 'SAR'"/>
+                            <span t-if="doc.uom_id"> / <t t-out="doc.uom_id.name"/></span>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </t>
+    </template>
+
+    <record id="action_report_product_template_barcode_50x25" model="ir.actions.report">
+        <field name="name">Thermal Barcode Label (50x25mm)</field>
+        <field name="model">product.template</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sa_department_access.report_product_barcode_50x25_template</field>
+        <field name="report_file">sa_department_access.report_product_barcode_50x25_template</field>
+        <field name="paperformat_id" ref="sa_department_access.paperformat_barcode_50x25"/>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_product_product_barcode_50x25" model="ir.actions.report">
+        <field name="name">Thermal Barcode Label (50x25mm)</field>
+        <field name="model">product.product</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sa_department_access.report_product_barcode_50x25_template</field>
+        <field name="report_file">sa_department_access.report_product_barcode_50x25_template</field>
+        <field name="paperformat_id" ref="sa_department_access.paperformat_barcode_50x25"/>
+        <field name="binding_model_id" ref="product.model_product_product"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- Location Shelf/Bin Barcode Label (50x25mm) -->
+    <template id="report_location_barcode_50x25_template">
+        <t t-call="web.basic_layout">
+            <div class="page" style="font-family: Arial, sans-serif; margin: 0; padding: 0;">
+                <t t-foreach="docs" t-as="loc">
+                    <t t-set="loc_code" t-value="loc.barcode or loc.complete_name or loc.name"/>
+                    <div style="page-break-after: always; text-align: center; padding: 2px;">
+                        <div style="font-size: 9px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            <t t-out="loc.display_name"/>
+                        </div>
+                        <div style="font-size: 7px; color: #555; margin-bottom: 2px;" t-out="loc.complete_name"/>
+                        <img t-att-src="'/report/barcode/?barcode_type=Code128&amp;value=%s&amp;width=320&amp;height=64&amp;humanreadable=1' % quote_plus(loc_code)"
+                             style="max-width: 44mm; height: 11mm; display: inline-block;"
+                             alt="Location Barcode"/>
+                    </div>
+                </t>
+            </div>
+        </t>
+    </template>
+
+    <record id="action_report_location_barcode_50x25" model="ir.actions.report">
+        <field name="name">Thermal Location Barcode (50x25mm)</field>
+        <field name="model">stock.location</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sa_department_access.report_location_barcode_50x25_template</field>
+        <field name="report_file">sa_department_access.report_location_barcode_50x25_template</field>
+        <field name="paperformat_id" ref="sa_department_access.paperformat_barcode_50x25"/>
+        <field name="binding_model_id" ref="stock.model_stock_location"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

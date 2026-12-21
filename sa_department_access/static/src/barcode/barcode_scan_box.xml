@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="sa_department_access.SaBarcodeScanBox">
+        <div class="sa_barcode_scan_bar d-flex flex-wrap align-items-center gap-2 mb-2">
+            <div class="input-group input-group-sm sa_barcode_input_group">
+                <span class="input-group-text">
+                    <i class="fa fa-barcode"/>
+                </span>
+                <input type="text"
+                       t-ref="scanInput"
+                       class="form-control sa_barcode_input"
+                       placeholder="Scan barcode or enter product code..."
+                       t-att-value="state.value"
+                       t-att-disabled="props.readonly or state.busy"
+                       t-on-input="onInput"
+                       t-on-keydown="onKeyDown"/>
+                <button type="button"
+                        class="btn btn-outline-primary sa_barcode_scan_btn"
+                        t-att-disabled="props.readonly or state.busy"
+                        t-on-click="onClickScan">
+                    Scan
+                </button>
+            </div>
+            <span t-if="lastMessage"
+                  t-attf-class="badge {{ isErrorOrWarn ? 'text-bg-danger' : 'text-bg-success' }} sa_barcode_status">
+                <t t-out="lastMessage"/>
+            </span>
+        </div>
+    </t>
+</templates>

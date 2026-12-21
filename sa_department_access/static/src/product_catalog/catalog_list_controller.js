@@ -3,8 +3,9 @@
 import { onWillStart, useState, useSubEnv } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { rpc } from "@web/core/network/rpc";
-import { useService } from "@web/core/utils/hooks";
+import { useBus, useService } from "@web/core/utils/hooks";
 import { ListController } from "@web/views/list/list_controller";
+import { playScanSound } from "../barcode/barcode_scan_box";
 
 export class ProductCatalogListController extends ListController {
     static template = "sa_department_access.ProductCatalogListController";
@@ -14,14 +15,20 @@ export class ProductCatalogListController extends ListController {
         this.action = useService("action");
         this.orm = useService("orm");
         this.notification = useService("notification");
+        this.barcode = useService("barcode");
         this.orderId = this.props.context.order_id || this.props.context.product_catalog_order_id;
         this.orderResModel = this.props.context.product_catalog_order_model;
 
         this.batchState = useState({
             changes: {},
             applying: false,
+            scanValue: "",
             backLabel: _t("Back"),
             applyVerb: _t("Add Selected Items"),
+        });
+
+        useBus(this.barcode.bus, "barcode_scanned", (ev) => {
+            this._handleCatalogBarcode(ev.detail?.barcode);
         });
 
         useSubEnv({
@@ -211,6 +218,80 @@ export class ProductCatalogListController extends ListController {
             this.batchState.applying = false;
             throw err;
         }
+    }
+
+    onCatalogScanInput(ev) {
+        this.batchState.scanValue = ev.target.value;
+    }
+
+    async onCatalogScanKeyDown(ev) {
+        if (ev.key === "Enter") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const code = (this.batchState.scanValue || "").trim();
+            if (code) {
+                this.batchState.scanValue = "";
+                await this._handleCatalogBarcode(code);
+            }
+        }
+    }
+
+    async _handleCatalogBarcode(rawCode) {
+        const code = (rawCode || "").trim();
+        if (!code || !this.orderId || !this.orderResModel) {
+            return;
+        }
+        const localRec = (this.model.root.records || []).find((r) => {
+            const d = r.productCatalogData || {};
+            return d.barcode === code || d.defaultCode === code;
+        });
+        if (localRec) {
+            const data = localRec.productCatalogData || {};
+            if (data.readOnly) {
+                playScanSound(true);
+                return;
+            }
+            const cur = this.getRowState(localRec);
+            this.setRowQuantity(localRec, Number(cur.quantity || 0) + 1);
+            playScanSound(false);
+            this.notification.add(
+                _t("Scanned %s (Qty: %s)", data.displayName || code, this.batchState.changes[localRec.resId].quantity),
+                { type: "success" }
+            );
+            return;
+        }
+        const res = await rpc("/product/catalog/find_by_barcode", {
+            res_model: this.orderResModel,
+            order_id: this.orderId,
+            barcode: code,
+            child_field: this.props.context?.child_field,
+        });
+        if (!res?.found || res.data?.readOnly) {
+            playScanSound(true);
+            this.notification.add(_t('No matching product found for "%s".', code), { type: "danger" });
+            return;
+        }
+        const pid = res.product_id;
+        const data = res.data || {};
+        if (!this.batchState.changes[pid]) {
+            const initQty = Number(data.quantity || 0);
+            this.batchState.changes[pid] = {
+                product_id: pid,
+                checked: initQty > 0,
+                quantity: initQty,
+                location_id: data.selectedLocationId || false,
+                initialQty: initQty,
+                initialLocId: data.selectedLocationId || false,
+            };
+        }
+        const entry = this.batchState.changes[pid];
+        entry.quantity = Number(entry.quantity || 0) + 1;
+        entry.checked = true;
+        playScanSound(false);
+        this.notification.add(
+            _t("Scanned %s (Qty: %s)", data.displayName || code, entry.quantity),
+            { type: "success" }
+        );
     }
 
     async backToOrder() {

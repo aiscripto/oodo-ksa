@@ -1,0 +1,160 @@
+{
+  "title": "Choose the visual direction for FayyadERP Login",
+  "question": "Pick a visual direction for Fayyad Mushtaq Alarabiya Company's modern login page, compare alternates, or re-roll.",
+  "options": [
+    {
+      "id": "assigned",
+      "kind": "assigned",
+      "label": "Modern Gulf Trade Portal",
+      "kicker": "THE ROLL",
+      "lineage": "Mineral-teal commercial architecture & split-panel KSA counter portal",
+      "thesis": "A calm two-pane commercial sign-in: deep mineral-teal company anchor on the left paired with a crisp alabaster login form on the right.",
+      "palette": [
+        "#0d2b2e",
+        "#0f766e",
+        "#f8faf9",
+        "#0f172a"
+      ],
+      "materials": [
+        "matte mineral panel",
+        "hairline borders"
+      ],
+      "viewport": "Split 45/55 first viewport: left panel carries company logo, bilingual name, and portal badge; right panel frames Database, Email, Password, and primary Sign In action.",
+      "risk": "Feels understated if typography scale between company title and form labels is too flat.",
+      "raised": [
+        {
+          "from": "ikeda-datamatics",
+          "raise": "Hairline rules and crisp tabular proportions replace generic drop-shadow boxiness."
+        },
+        {
+          "from": "vernacular-ephemera-cassette-j-card",
+          "raise": "Tight vertical row rhythm binds Database, Email, Password, and Sign In into one compact unit."
+        }
+      ],
+      "html": ".impeccable/mocks/decision/assigned.html",
+      "comp": ".impeccable/mocks/decision/assigned.png"
+    },
+    {
+      "id": "model-pick",
+      "kind": "pick",
+      "label": "Industrial Hardware Counter",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "High-contrast steel warehouse signage & clean SaaS enterprise card",
+      "thesis": "Centered architectural card over a subtle slate-steel grid with safety-cobalt primary action and crisp company crest.",
+      "palette": [
+        "#111827",
+        "#1d4ed8",
+        "#f1f5f9",
+        "#ffffff"
+      ],
+      "materials": [
+        "brushed steel tint",
+        "crisp 1px border"
+      ],
+      "viewport": "Centered single-card auth layout with prominent company logo, clean form stack, and subtle warehouse branch footer.",
+      "risk": "Closest to standard modern SaaS ERP portals, making it familiar but less distinctive.",
+      "html": ".impeccable/mocks/decision/model-pick.html",
+      "comp": ".impeccable/mocks/decision/model-pick.png"
+    },
+    {
+      "id": "challenger-metro",
+      "kind": "challenger",
+      "catalogId": "digital-design-canon-metro-typographic-tiles",
+      "label": "Metro Typographic Portal",
+      "verdict": "competitive",
+      "lineage": "Sharp-edged typographic tiles & high-contrast dark counter screen",
+      "thesis": "Pure obsidian dark counter screen with oversized clean type hierarchy and vivid cyan-teal action tiles.",
+      "palette": [
+        "#090d12",
+        "#06b6d4",
+        "#111827",
+        "#f8fafc"
+      ],
+      "materials": [
+        "flat dark tile",
+        "zero bevels"
+      ],
+      "viewport": "Dark counter-friendly login surface with bold company title and crisp high-contrast dark inputs.",
+      "case": "Ideal for dark-mode counter displays; trades slightly less traditional accounting warmth for speed and contrast.",
+      "risk": "Can feel stark if light-mode office users expect a bright form surface.",
+      "html": ".impeccable/mocks/decision/challenger-metro.html",
+      "comp": ".impeccable/mocks/decision/challenger-metro.png"
+    },
+    {
+      "id": "challenger-wayfinding",
+      "kind": "challenger",
+      "catalogId": "wayfinding-cartography-signage-terminal-yellow-wayfinding",
+      "label": "Terminal Wayfinding Gate",
+      "verdict": "competitive",
+      "lineage": "High-visibility transit wayfinding header band & crisp black-on-white controls",
+      "thesis": "Unmistakable amber-yellow top identification band directing counter staff straight into the clean white sign-in card.",
+      "palette": [
+        "#facc15",
+        "#111827",
+        "#ffffff",
+        "#f4f4f5"
+      ],
+      "materials": [
+        "enamel header band",
+        "crisp black ink"
+      ],
+      "viewport": "Bold top identification band with company crest above a clean, sharp-edged auth card.",
+      "case": "Highest visibility across busy hardware counters; trades financial sobriety for instant scanability.",
+      "risk": "Strong yellow band can feel industrial rather than executive.",
+      "html": ".impeccable/mocks/decision/challenger-wayfinding.html",
+      "comp": ".impeccable/mocks/decision/challenger-wayfinding.png"
+    },
+    {
+      "id": "challenger-ikeda",
+      "kind": "challenger",
+      "catalogId": "ikeda-datamatics",
+      "label": "Datamatics Monochrome",
+      "verdict": "declined",
+      "lineage": "Monochrome barcode field",
+      "thesis": "Pure black-and-white barcode strips framing tabular login fields.",
+      "palette": [
+        "#000000",
+        "#ffffff"
+      ],
+      "materials": [
+        "pixel-crisp rules"
+      ],
+      "viewport": "Monochrome striped frame around black-and-white login inputs.",
+      "case": "Fuses poorly: strobing monochrome contrast hurts comfortable daily login; kept hairline grid precision.",
+      "risk": "Harsh on counter monitors.",
+      "kept": "Hairline rules and crisp tabular spacing.",
+      "hero": "https://impeccable.style/worlds/cards/ikeda-datamatics-hero.webp"
+    }
+  ],
+  "reroll": {
+    "registers": [
+      "safer",
+      "bolder"
+    ]
+  },
+  "buildPath": {
+    "value": "code",
+    "toggle": true
+  },
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "Clean Modern ERP Standard",
+    "thesis": "Crisp white centered card on soft slate background with clean indigo primary button and company logo.",
+    "palette": [
+      "#ffffff",
+      "#f8fafc",
+      "#2563eb",
+      "#0f172a"
+    ],
+    "materials": [
+      "subtle card elevation",
+      "clean sans-serif"
+    ],
+    "viewport": "Centered 400px card with company logo, clean inputs, and subtle footer.",
+    "risk": "Clean and expected, indistinguishable from standard cloud ERPs.",
+    "html": ".impeccable/mocks/decision/canon.html",
+    "comp": ".impeccable/mocks/decision/canon.png"
+  },
+  "steer": true
+}

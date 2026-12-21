@@ -733,3 +733,105 @@ class TestLastPurchaseRate(TransactionCase):
             "o_login_auth",
         ):
             self.assertIn(expected, login_str)
+
+    def test_12_phase1_barcode_support(self):
+        from odoo.tests.common import Form
+
+        wh = self.env["stock.warehouse"].search([("company_id", "=", self.company.id)], limit=1)
+        # 1. Auto-barcode on product & internal location
+        tmpl_auto = self.env["product.template"].create({
+            "name": "Barcode Auto Valve",
+            "type": "consu",
+            "is_storable": True,
+            "list_price": 25.0,
+        })
+        self.assertTrue(tmpl_auto.default_code)
+        self.assertEqual(tmpl_auto.barcode, tmpl_auto.default_code)
+        prod_auto = tmpl_auto.product_variant_id
+
+        tmpl_manual = self.env["product.template"].create({
+            "name": "Barcode Manual Elbow",
+            "type": "consu",
+            "is_storable": True,
+            "barcode": "6281000123456",
+            "list_price": 15.0,
+        })
+        self.assertEqual(tmpl_manual.barcode, "6281000123456")
+
+        bin_loc = self.env["stock.location"].create({
+            "name": "Shelf-A1",
+            "usage": "internal",
+            "location_id": wh.lot_stock_id.id,
+            "company_id": self.company.id,
+        })
+        self.assertTrue(bin_loc.barcode)
+        self.env["stock.quant"].with_context(inventory_mode=True).create({
+            "product_id": prod_auto.id,
+            "location_id": bin_loc.id,
+            "inventory_quantity": 10.0,
+        }).action_apply_inventory()
+
+        # 2. Sales Order Form scan (location + product twice)
+        with Form(self.env["sale.order"]) as so_form:
+            so_form.partner_id = self.customer
+            so_form.warehouse_id = wh
+            so_form._barcode_scanned = bin_loc.barcode
+            so_form._barcode_scanned = prod_auto.barcode
+            so_form._barcode_scanned = prod_auto.barcode
+            so = so_form.save()
+        self.assertEqual(so.store_location_id, bin_loc)
+        self.assertEqual(len(so.order_line), 1)
+        self.assertAlmostEqual(so.order_line[0].product_uom_qty, 2.0)
+        self.assertEqual(so.order_line[0].line_location_id, bin_loc)
+
+        # 3. Customer Invoice Form scan
+        with Form(self.env["account.move"].with_context(default_move_type="out_invoice")) as inv_form:
+            inv_form.partner_id = self.customer
+            inv_form._barcode_scanned = prod_auto.barcode
+            inv_form._barcode_scanned = prod_auto.barcode
+            inv = inv_form.save()
+        inv_lines = inv.invoice_line_ids.filtered(lambda l: l.display_type == "product")
+        self.assertEqual(len(inv_lines), 1)
+        self.assertAlmostEqual(inv_lines[0].quantity, 2.0)
+
+        # 4. Purchase Order Form scan
+        vendor = self.env["res.partner"].create({"name": "BC Vendor", "supplier_rank": 1})
+        with Form(self.env["purchase.order"]) as po_form:
+            po_form.partner_id = vendor
+            po_form._barcode_scanned = "6281000123456"
+            po = po_form.save()
+        self.assertEqual(len(po.order_line), 1)
+        self.assertEqual(po.order_line[0].product_id, tmpl_manual.product_variant_id)
+        self.assertAlmostEqual(po.order_line[0].product_qty, 1.0)
+
+        # 5. Stock Picking scan to verify
+        so.action_confirm()
+        picking = so.picking_ids.filtered(lambda p: p.picking_type_code == "outgoing")[:1]
+        with Form(picking) as pick_form:
+            pick_form._barcode_scanned = prod_auto.barcode
+            pick_form.save()
+        self.assertAlmostEqual(picking.move_ids_without_package[0].quantity, 1.0)
+
+        # 6. Barcode Stock Cycle Count Wizard
+        with Form(self.env["sa.barcode.inventory.wizard"]) as wiz_form:
+            wiz_form._barcode_scanned = bin_loc.barcode
+            wiz_form._barcode_scanned = prod_auto.barcode
+            wiz_form._barcode_scanned = prod_auto.barcode
+            wiz = wiz_form.save()
+        self.assertEqual(wiz.location_id, bin_loc)
+        self.assertAlmostEqual(wiz.line_ids[0].counted_qty, 2.0)
+        wiz.action_apply_count()
+        self.assertAlmostEqual(
+            prod_auto.with_company(self.company).with_context(location=bin_loc.id).qty_available,
+            2.0,
+        )
+
+        # 7. Thermal 50x25mm Product & Location Label PDFs render cleanly
+        prod_pdf, _ = self.env["ir.actions.report"]._render_qweb_pdf(
+            "sa_department_access.action_report_product_template_barcode_50x25", tmpl_auto.ids
+        )
+        self.assertTrue(prod_pdf.startswith(b"%PDF"))
+        loc_pdf, _ = self.env["ir.actions.report"]._render_qweb_pdf(
+            "sa_department_access.action_report_location_barcode_50x25", bin_loc.ids
+        )
+        self.assertTrue(loc_pdf.startswith(b"%PDF"))

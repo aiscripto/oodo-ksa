@@ -196,6 +196,7 @@ class ProductCatalogMixin(models.AbstractModel):
             entry.update({
                 "displayName": prod.display_name or prod.name,
                 "defaultCode": prod.default_code or "",
+                "barcode": prod.barcode or "",
                 "uomName": (target_uom.name if target_uom else "") or "",
                 "isPurchase": is_purchase,
                 "showLocationSelect": self._name == "sale.order",

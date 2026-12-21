@@ -3,7 +3,7 @@
     <t t-name="sa_department_access.ProductCatalogListController" t-inherit="web.ListView" t-inherit-mode="primary">
         <xpath expr="//t[@t-set-slot='control-panel-create-button']" position="replace">
             <t t-set-slot="control-panel-create-button">
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
                     <button type="button"
                             class="btn btn-primary o_catalog_batch_apply_btn"
                             t-att-disabled="batchState.applying"
@@ -16,6 +16,15 @@
                             t-on-click="backToOrder">
                         <t t-out="batchState.backLabel"/>
                     </button>
+                    <div class="input-group input-group-sm" style="width: 240px;">
+                        <span class="input-group-text"><i class="fa fa-barcode"/></span>
+                        <input type="text"
+                               class="form-control"
+                               placeholder="Scan barcode + Enter..."
+                               t-att-value="batchState.scanValue"
+                               t-on-input="onCatalogScanInput"
+                               t-on-keydown="onCatalogScanKeyDown"/>
+                    </div>
                 </div>
             </t>
         </xpath>

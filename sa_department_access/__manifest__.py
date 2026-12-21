@@ -1,9 +1,9 @@
 {
     "name": "SA Department Access & Defaults",
-    "version": "18.0.1.16.0",
+    "version": "18.0.1.17.0",
     "category": "Sales/Accounting",
     "summary": "3-tier Super-Admin / Company Admin / Department User governance, roles, warehouse isolation, last purchase/sale rate, stock in hand, sale location on delivery, vendor/customer credit limits, and Prepared By printouts",
-    "depends": ["sale_stock", "sale_management", "account", "analytic", "purchase", "l10n_gcc_invoice"],
+    "depends": ["sale_stock", "sale_management", "account", "analytic", "purchase", "l10n_gcc_invoice", "barcodes"],
     "data": [
         "security/ir_rule.xml",
         "security/ir.model.access.csv",
@@ -20,6 +20,8 @@
         "views/product_code_views.xml",
         "views/product_catalog_views.xml",
         "views/login_views.xml",
+        "views/barcode_views.xml",
+        "views/barcode_reports.xml",
     ],
     "assets": {
         "web.assets_frontend": [
@@ -28,6 +30,7 @@
         "web.assets_backend": [
             "sa_department_access/static/src/scss/form_layout.scss",
             "sa_department_access/static/src/product_catalog/**/*",
+            "sa_department_access/static/src/barcode/**/*",
         ],
     },
     "installable": True,
