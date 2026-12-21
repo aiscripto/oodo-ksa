@@ -264,9 +264,9 @@ class StockPickingBarcode(models.Model):
         code = (barcode or "").strip()
         if not code:
             return
-        if self.state in ("done", "cancel") or self.is_locked:
-            self.last_scan_message = f"ERR: Transfer {self.name} is done/locked"
-            return {"warning": {"title": _("Transfer Locked"), "message": _("Cannot scan items on a completed or locked transfer.")}}
+        if self.state in ("done", "cancel"):
+            self.last_scan_message = f"ERR: Transfer {self.name} is done/cancelled"
+            return {"warning": {"title": _("Transfer Completed"), "message": _("Cannot scan items on a completed or cancelled transfer.")}}
 
         company = self.company_id or self.env.company
         wh = self.picking_type_id.warehouse_id if self.picking_type_id else False
