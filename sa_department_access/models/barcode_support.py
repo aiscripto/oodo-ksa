@@ -328,9 +328,14 @@ class StockPickingBarcode(models.Model):
                 }
             }
 
-        target = matching_moves.filtered(lambda m: (m.quantity or 0.0) < (m.product_uom_qty or 0.0))[:1] or matching_moves[0]
-        target.quantity = (target.quantity or 0.0) + 1.0
-        target.picked = True
+        target = matching_moves.filtered(
+            lambda m: not m.picked or (m.quantity or 0.0) < (m.product_uom_qty or 0.0)
+        )[:1] or matching_moves[0]
+        if not target.picked:
+            target.quantity = 1.0
+            target.picked = True
+        else:
+            target.quantity = (target.quantity or 0.0) + 1.0
         self.last_scan_message = f"{prod.display_name} -> Done {target.quantity:g} / {target.product_uom_qty:g}"
         if target.product_uom_qty and target.quantity > target.product_uom_qty:
             self.last_scan_message = f"WARN: {prod.display_name} Done {target.quantity:g} > Demand {target.product_uom_qty:g}"
