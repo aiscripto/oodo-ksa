@@ -56,4 +56,30 @@
             </xpath>
         </field>
     </record>
+
+    <record id="product_template_form_purchase_tax_string" model="ir.ui.view">
+        <field name="name">product.template.form.purchase.tax.string</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="account.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='supplier_taxes_id']" position="replace">
+                <label for="supplier_taxes_id" invisible="not purchase_ok or type == 'combo'"/>
+                <div name="purchase_taxes_div" class="o_row" invisible="not purchase_ok or type == 'combo'">
+                    <field
+                        name="supplier_taxes_id"
+                        widget="many2many_tags"
+                        class="oe_inline"
+                        context="{
+                            'default_type_tax_use': 'purchase',
+                            'search_default_purchase': 1,
+                            'search_default_service': type == 'service',
+                            'search_default_goods': type == 'consu',
+                            'append_fields': ['company_id'],
+                        }"
+                    />
+                    <field name="purchase_tax_string" class="oe_inline"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
 </odoo>

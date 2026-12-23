@@ -907,3 +907,23 @@ class TestLastPurchaseRate(TransactionCase):
             pt_form.name = "Unique Nonexistent Item 77"
             created = pt_form.save()
         self.assertEqual(created.name, "Unique Nonexistent Item 77")
+
+    def test_15_product_purchase_tax_string(self):
+        from odoo.tests import Form
+
+        pur_tax = self.env["account.tax"].create({
+            "name": "Test Pur 15%",
+            "amount": 15.0,
+            "type_tax_use": "purchase",
+            "company_id": self.company.id,
+        })
+        with Form(self.env["product.template"]) as pt_form:
+            pt_form.name = "Cost Incl Tax Test Product"
+            pt_form.standard_price = 5.0
+            pt_form.supplier_taxes_id.clear()
+            pt_form.supplier_taxes_id.add(pur_tax)
+            self.assertIn("5.75", pt_form.purchase_tax_string)
+            self.assertIn("Incl. Taxes", pt_form.purchase_tax_string)
+            tmpl = pt_form.save()
+        self.assertIn("5.75", tmpl.purchase_tax_string)
+        self.assertIn("5.75", tmpl.product_variant_id.purchase_tax_string)

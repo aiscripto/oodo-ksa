@@ -1,6 +1,7 @@
 import re
 
-from odoo import api, models
+from odoo import _, api, fields, models
+from odoo.tools import format_amount
 
 
 _ARABIC_NORM_TRANS = str.maketrans({
@@ -59,6 +60,33 @@ def _resolve_auto_barcode(env, preferred_code=False):
 
 class ProductTemplate(models.Model):
     _inherit = "product.template"
+
+    purchase_tax_string = fields.Char(compute="_compute_purchase_tax_string")
+
+    @api.depends("supplier_taxes_id", "standard_price")
+    @api.depends_context("company")
+    def _compute_purchase_tax_string(self):
+        for record in self:
+            record.purchase_tax_string = record._construct_purchase_tax_string(
+                record.standard_price,
+                currency=record.cost_currency_id or record.currency_id,
+                product=record,
+            )
+
+    def _construct_purchase_tax_string(self, cost, currency=None, product=None):
+        currency = currency or self.cost_currency_id or self.currency_id
+        product = product or self
+        res = self.supplier_taxes_id._filter_taxes_by_company(self.env.company).compute_all(
+            cost, product=product, partner=self.env["res.partner"]
+        )
+        joined = []
+        included = res["total_included"]
+        if currency.compare_amounts(included, cost):
+            joined.append(_("%(amount)s Incl. Taxes", amount=format_amount(self.env, included, currency)))
+        excluded = res["total_excluded"]
+        if currency.compare_amounts(excluded, cost):
+            joined.append(_("%(amount)s Excl. Taxes", amount=format_amount(self.env, excluded, currency)))
+        return f"(= {', '.join(joined)})" if joined else " "
 
     @api.model
     def sa_search_similar_products(self, query="", exclude_tmpl_id=False, default_code="", barcode="", limit=8):
@@ -193,6 +221,18 @@ class ProductTemplate(models.Model):
 
 class ProductProduct(models.Model):
     _inherit = "product.product"
+
+    purchase_tax_string = fields.Char(compute="_compute_purchase_tax_string")
+
+    @api.depends("standard_price", "product_tmpl_id", "supplier_taxes_id")
+    @api.depends_context("company")
+    def _compute_purchase_tax_string(self):
+        for record in self:
+            record.purchase_tax_string = record.product_tmpl_id._construct_purchase_tax_string(
+                record.standard_price,
+                currency=record.cost_currency_id or record.currency_id,
+                product=record,
+            )
 
     @api.model_create_multi
     def create(self, vals_list):
