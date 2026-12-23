@@ -1,4 +1,28 @@
+import re
+
 from odoo import api, models
+
+
+_ARABIC_NORM_TRANS = str.maketrans({
+    "أ": "ا",
+    "إ": "ا",
+    "آ": "ا",
+    "ٱ": "ا",
+    "ؤ": "و",
+    "ئ": "ي",
+    "ى": "ي",
+    "ة": "ه",
+})
+_ARABIC_DIACRITICS_RE = re.compile(r"[\u064b-\u065f\u0670\u0640]")
+_NON_WORD_RE = re.compile(r"[^\w\u0600-\u06FF]+", re.UNICODE)
+
+
+def _normalize_product_text(text):
+    if not text:
+        return ""
+    cleaned = _ARABIC_DIACRITICS_RE.sub("", text).translate(_ARABIC_NORM_TRANS).lower()
+    cleaned = _NON_WORD_RE.sub(" ", cleaned)
+    return " ".join(cleaned.split())
 
 
 def _is_code_used(env, code, check_barcode=True):
@@ -35,6 +59,122 @@ def _resolve_auto_barcode(env, preferred_code=False):
 
 class ProductTemplate(models.Model):
     _inherit = "product.template"
+
+    @api.model
+    def sa_search_similar_products(self, query="", exclude_tmpl_id=False, default_code="", barcode="", limit=8):
+        """Return existing products matching entered name, code, or barcode for live duplicate checks."""
+        raw_q = (query or "").strip()
+        raw_code = (default_code or "").strip()
+        raw_barcode = (barcode or "").strip()
+        norm_q = _normalize_product_text(raw_q)
+        tokens = [t for t in norm_q.split() if len(t) >= 2]
+        # Preserve unique tokens in order (cap at 6 for bounded OR domain)
+        seen = set()
+        tokens = [t for t in tokens if not (t in seen or seen.add(t))][:6]
+
+        if not norm_q and not raw_code and not raw_barcode:
+            return []
+        if len(raw_q) < 2 and not raw_code and not raw_barcode:
+            return []
+
+        or_clauses = []
+        if len(raw_q) >= 2:
+            or_clauses.append([("name", "ilike", raw_q)])
+        for tok in tokens:
+            or_clauses.append([("name", "ilike", tok)])
+            or_clauses.append([("default_code", "ilike", tok)])
+            or_clauses.append([("barcode", "ilike", tok)])
+        if raw_code:
+            or_clauses.append([("default_code", "=ilike", raw_code)])
+            or_clauses.append([("barcode", "=", raw_code)])
+        if raw_barcode:
+            or_clauses.append([("barcode", "=", raw_barcode)])
+            or_clauses.append([("default_code", "=ilike", raw_barcode)])
+
+        if not or_clauses:
+            return []
+
+        # Combine clauses with OR
+        domain = []
+        for _ in range(len(or_clauses) - 1):
+            domain.append("|")
+        for clause in or_clauses:
+            domain.extend(clause)
+
+        if exclude_tmpl_id:
+            domain = ["&", ("id", "!=", int(exclude_tmpl_id))] + domain
+
+        candidates = (
+            self.with_context(active_test=False)
+            .search(domain, limit=80)
+        )
+
+        # Also catch Arabic Alef/Teh-Marbuta variations missed by SQL ilike when query is >= 3 chars
+        if len(norm_q) >= 3 and len(candidates) < 20:
+            extra_domain = [("id", "!=", int(exclude_tmpl_id))] if exclude_tmpl_id else []
+            extra_pool = self.with_context(active_test=False).search(extra_domain, limit=250)
+            candidates |= extra_pool
+
+        meaningful_tokens = [t for t in tokens if len(t) >= 2]
+        min_hits = 1 if len(meaningful_tokens) <= 2 else max(2, len(meaningful_tokens) // 2)
+
+        scored = []
+        for tmpl in candidates:
+            norm_name = _normalize_product_text(tmpl.name)
+            t_code = (tmpl.default_code or "").strip()
+            t_bc = (tmpl.barcode or "").strip()
+
+            code_match = bool(
+                (raw_code and (t_code.lower() == raw_code.lower() or t_bc.lower() == raw_code.lower()))
+                or (raw_barcode and (t_bc.lower() == raw_barcode.lower() or t_code.lower() == raw_barcode.lower()))
+            )
+            exact_name = bool(norm_q and norm_name == norm_q)
+
+            haystack = f"{norm_name} {t_code.lower()} {t_bc.lower()}"
+            hits = sum(1 for tok in meaningful_tokens if tok in haystack)
+
+            match_type = None
+            score = 0
+            if exact_name:
+                match_type = "exact"
+                score = 100
+            elif code_match:
+                match_type = "code"
+                score = 95
+            elif norm_q and len(norm_q) >= 2 and norm_q in norm_name:
+                match_type = "high" if len(meaningful_tokens) >= 2 else "similar"
+                score = 88 if len(meaningful_tokens) >= 2 else 72
+            elif meaningful_tokens and hits >= min_hits:
+                ratio = hits / len(meaningful_tokens)
+                if hits == len(meaningful_tokens):
+                    match_type = "high"
+                    score = 82
+                elif ratio >= 0.5:
+                    match_type = "similar"
+                    score = int(45 + ratio * 30)
+
+            if match_type:
+                scored.append((score, tmpl.qty_available or 0.0, tmpl, match_type))
+
+        scored.sort(key=lambda item: (-item[0], -item[1], item[2].id))
+        company_currency = self.env.company.currency_id
+        results = []
+        for score, _qty, tmpl, match_type in scored[: int(limit or 8)]:
+            results.append({
+                "id": tmpl.id,
+                "name": tmpl.name,
+                "default_code": tmpl.default_code or "",
+                "barcode": tmpl.barcode or "",
+                "uom_name": tmpl.uom_id.name if tmpl.uom_id else "",
+                "qty_available": float(tmpl.qty_available or 0.0),
+                "standard_price": float(tmpl.standard_price or 0.0),
+                "list_price": float(tmpl.list_price or 0.0),
+                "currency_symbol": (tmpl.currency_id or company_currency).symbol or "SAR",
+                "active": bool(tmpl.active),
+                "match_type": match_type,
+                "score": score,
+            })
+        return results
 
     @api.model_create_multi
     def create(self, vals_list):

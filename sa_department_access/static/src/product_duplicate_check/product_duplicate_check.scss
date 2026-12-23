@@ -1,0 +1,202 @@
+.sa_prod_dup_box {
+    margin-top: 8px;
+    border-radius: 10px;
+    border: 1px solid #dbe4e2;
+    background: #f8faf9;
+    color: #334155;
+    font-size: 0.84rem;
+    overflow: hidden;
+    transition: border-color 160ms ease, background-color 160ms ease;
+
+    &.is-idle,
+    &.is-loading {
+        border-style: dashed;
+        color: #64748b;
+    }
+
+    &.is-new {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        color: #065f46;
+
+        .sa_prod_dup_icon {
+            color: #059669;
+        }
+    }
+
+    &.is-warning {
+        background: #fffbeb;
+        border-color: #fde68a;
+        color: #92400e;
+
+        .sa_prod_dup_icon {
+            color: #d97706;
+        }
+    }
+
+    &.is-danger {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #991b1b;
+
+        .sa_prod_dup_icon {
+            color: #dc2626;
+        }
+    }
+}
+
+.sa_prod_dup_bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    line-height: 1.35;
+}
+
+.sa_prod_dup_icon {
+    flex-shrink: 0;
+    font-size: 0.95rem;
+}
+
+.sa_prod_dup_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+}
+
+.sa_prod_dup_title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: 1.35;
+}
+
+.sa_prod_dup_toggle {
+    flex-shrink: 0;
+    border: 1px solid rgba(15, 23, 42, 0.14);
+    background: rgba(255, 255, 255, 0.85);
+    color: inherit;
+    border-radius: 6px;
+    padding: 2px 9px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+        background: #ffffff;
+    }
+}
+
+.sa_prod_dup_list {
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+    background: #ffffff;
+    max-height: 230px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.sa_prod_dup_item {
+    width: 100%;
+    text-align: start;
+    border: 0;
+    border-bottom: 1px solid #f1f5f9;
+    background: #ffffff;
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+
+    &:last-child {
+        border-bottom: 0;
+    }
+
+    &:hover {
+        background: #f0fdfa;
+    }
+}
+
+.sa_prod_dup_item_main {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 280px;
+}
+
+.sa_prod_dup_badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    background: #fef3c7;
+    color: #92400e;
+
+    &.type-exact,
+    &.type-code {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    &.type-high {
+        background: #ffedd5;
+        color: #9a3412;
+    }
+}
+
+.sa_prod_dup_code {
+    font-weight: 700;
+    color: #0f766e;
+    font-variant-numeric: tabular-nums;
+}
+
+.sa_prod_dup_name {
+    font-weight: 600;
+    color: #0f172a;
+    word-break: break-word;
+}
+
+.sa_prod_dup_archived {
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.sa_prod_dup_item_meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.76rem;
+    color: #475569;
+    font-variant-numeric: tabular-nums;
+}
+
+.sa_prod_dup_meta_pill {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 2px 7px;
+
+    strong {
+        color: #0f172a;
+    }
+}
+
+.sa_prod_dup_open_link {
+    font-weight: 600;
+    color: #0f766e;
+}

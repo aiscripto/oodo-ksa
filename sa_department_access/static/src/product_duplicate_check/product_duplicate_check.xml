@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="sa_department_access.SaProductDuplicateCheck">
+        <div class="sa_prod_dup_box" t-att-class="'is-' + statusMode">
+            <!-- Idle Prompt -->
+            <div t-if="statusMode === 'idle'" class="sa_prod_dup_bar">
+                <i class="fa fa-search sa_prod_dup_icon" aria-hidden="true"/>
+                <span>Type a product name (2+ characters) to check for existing or duplicate items...</span>
+            </div>
+
+            <!-- Loading -->
+            <div t-elif="statusMode === 'loading'" class="sa_prod_dup_bar">
+                <i class="fa fa-spinner fa-spin sa_prod_dup_icon" aria-hidden="true"/>
+                <span>Searching existing products...</span>
+            </div>
+
+            <!-- Brand New Product (No Match Found) -->
+            <div t-elif="statusMode === 'new'" class="sa_prod_dup_bar">
+                <i class="fa fa-check-circle sa_prod_dup_icon" aria-hidden="true"/>
+                <span>
+                    <strong>New Product</strong> — No existing or similar product found for
+                    "<t t-esc="state.query or state.code or state.barcode"/>".
+                </span>
+            </div>
+
+            <!-- Potential Duplicate / Similar Products Found -->
+            <t t-else="">
+                <div class="sa_prod_dup_header">
+                    <div class="sa_prod_dup_title">
+                        <i t-attf-class="fa {{hasHardDuplicate ? 'fa-exclamation-circle' : 'fa-exclamation-triangle'}} sa_prod_dup_icon"
+                           aria-hidden="true"/>
+                        <span t-if="hasHardDuplicate">
+                            <strong>Possible Duplicate Found</strong> (<t t-esc="state.matches.length"/> match<t t-if="state.matches.length !== 1">es</t>) — Click an item below to open it instead.
+                        </span>
+                        <span t-else="">
+                            <strong><t t-esc="state.matches.length"/> Similar Product<t t-if="state.matches.length !== 1">s</t> Found</strong> — Verify before saving so you don't create a duplicate.
+                        </span>
+                    </div>
+                    <button type="button"
+                            class="sa_prod_dup_toggle"
+                            t-on-click="toggleCollapse">
+                        <t t-if="state.collapsed">Show (<t t-esc="state.matches.length"/>)</t>
+                        <t t-else="">Hide</t>
+                    </button>
+                </div>
+
+                <div t-if="!state.collapsed" class="sa_prod_dup_list" role="list">
+                    <t t-foreach="state.matches" t-as="item" t-key="item.id">
+                        <button type="button"
+                                class="sa_prod_dup_item"
+                                role="listitem"
+                                t-on-click="() => this.openExistingProduct(item)">
+                            <div class="sa_prod_dup_item_main">
+                                <span class="sa_prod_dup_badge"
+                                      t-att-class="'type-' + item.match_type"
+                                      t-esc="badgeLabel(item.match_type)"/>
+                                <span t-if="item.default_code" class="sa_prod_dup_code">
+                                    [<t t-esc="item.default_code"/>]
+                                </span>
+                                <span class="sa_prod_dup_name" t-esc="item.name"/>
+                                <span t-if="!item.active" class="sa_prod_dup_archived">Archived</span>
+                            </div>
+                            <div class="sa_prod_dup_item_meta">
+                                <span t-if="item.uom_name" class="sa_prod_dup_meta_pill">
+                                    Unit: <strong t-esc="item.uom_name"/>
+                                </span>
+                                <span class="sa_prod_dup_meta_pill">
+                                    On Hand: <strong t-esc="item.qty_available.toFixed(2)"/>
+                                </span>
+                                <span class="sa_prod_dup_meta_pill">
+                                    Cost: <strong t-esc="item.standard_price.toFixed(2)"/>
+                                </span>
+                                <span class="sa_prod_dup_meta_pill">
+                                    Price: <strong t-esc="item.list_price.toFixed(2)"/>
+                                </span>
+                                <span class="sa_prod_dup_open_link">
+                                    Open <i class="fa fa-external-link ms-1" aria-hidden="true"/>
+                                </span>
+                            </div>
+                        </button>
+                    </t>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

@@ -856,3 +856,54 @@ class TestLastPurchaseRate(TransactionCase):
         xmlids = {menus[mid].get("xmlid") for mid in root_ids if mid in menus}
         self.assertIn("sale.sale_menu_root", xmlids)
         self.assertIn("purchase.menu_purchase_root", xmlids)
+
+    def test_14_product_duplicate_interactive_search(self):
+        from odoo.tests import Form
+
+        tmpl = self.env["product.template"].create({
+            "name": "تيب كهرباء 10 يارد التكو اسود",
+            "default_code": "504999",
+            "barcode": "504999",
+            "type": "consu",
+            "is_storable": True,
+        })
+
+        # Exact match
+        exact = self.env["product.template"].sa_search_similar_products(
+            query="تيب كهرباء 10 يارد التكو اسود"
+        )
+        self.assertTrue(exact)
+        self.assertEqual(exact[0]["id"], tmpl.id)
+        self.assertEqual(exact[0]["match_type"], "exact")
+
+        # Reordered keyword & partial similarity search
+        similar = self.env["product.template"].sa_search_similar_products(
+            query="اسود تيب كهرباء"
+        )
+        self.assertTrue(any(r["id"] == tmpl.id for r in similar))
+
+        # Excluding self while editing does not flag itself
+        self_excluded = self.env["product.template"].sa_search_similar_products(
+            query="تيب كهرباء 10 يارد التكو اسود",
+            exclude_tmpl_id=tmpl.id,
+        )
+        self.assertFalse(any(r["id"] == tmpl.id for r in self_excluded))
+
+        # Code/barcode duplicate check
+        code_hits = self.env["product.template"].sa_search_similar_products(
+            query="Completely New Description",
+            default_code="504999",
+        )
+        self.assertTrue(any(r["id"] == tmpl.id and r["match_type"] == "code" for r in code_hits))
+
+        # Brand new product name returns no matches
+        brand_new = self.env["product.template"].sa_search_similar_products(
+            query="ZZZ Unique Compressor Model 9988"
+        )
+        self.assertEqual(brand_new, [])
+
+        # Product template form renders cleanly with duplicate check widget
+        with Form(self.env["product.template"]) as pt_form:
+            pt_form.name = "Unique Nonexistent Item 77"
+            created = pt_form.save()
+        self.assertEqual(created.name, "Unique Nonexistent Item 77")
