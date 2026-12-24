@@ -927,3 +927,52 @@ class TestLastPurchaseRate(TransactionCase):
             tmpl = pt_form.save()
         self.assertIn("5.75", tmpl.purchase_tax_string)
         self.assertIn("5.75", tmpl.product_variant_id.purchase_tax_string)
+
+    def test_16_customer_vendor_bits_and_filtering(self):
+        from odoo.tests import Form
+
+        Partner = self.env["res.partner"]
+        cust = Partner.create({"name": "Role Bit Customer Only", "is_customer": True})
+        vend = Partner.create({"name": "Role Bit Vendor Only", "is_vendor": True})
+        both = Partner.create({"name": "Role Bit Both", "is_customer": True, "is_vendor": True})
+        plain = Partner.create({"name": "Role Bit Neither"})
+
+        self.assertTrue(cust.is_customer)
+        self.assertFalse(cust.is_vendor)
+        self.assertGreater(cust.customer_rank, 0)
+        self.assertEqual(cust.supplier_rank, 0)
+
+        self.assertFalse(vend.is_customer)
+        self.assertTrue(vend.is_vendor)
+        self.assertGreater(vend.supplier_rank, 0)
+
+        self.assertTrue(both.is_customer)
+        self.assertTrue(both.is_vendor)
+        self.assertFalse(plain.is_customer)
+        self.assertFalse(plain.is_vendor)
+
+        # Toggle bit off clears rank; toggle on restores rank
+        cust.is_customer = False
+        self.assertEqual(cust.customer_rank, 0)
+        cust.is_customer = True
+        self.assertGreater(cust.customer_rank, 0)
+
+        # View domain checks across Sales, Purchase, and Account Move
+        so_view = self.env["sale.order"].get_view(view_type="form")["arch"]
+        self.assertIn("commercial_partner_id.is_customer", so_view)
+        po_view = self.env["purchase.order"].get_view(view_type="form")["arch"]
+        self.assertIn("commercial_partner_id.is_vendor", po_view)
+
+        # Verify Form loading works cleanly for SO, PO, Customer Invoice, and Vendor Bill
+        with Form(self.env["sale.order"]) as so_form:
+            so_form.partner_id = cust
+            self.assertEqual(so_form.partner_id, cust)
+        with Form(self.env["purchase.order"]) as po_form:
+            po_form.partner_id = vend
+            self.assertEqual(po_form.partner_id, vend)
+        with Form(self.env["account.move"].with_context(default_move_type="out_invoice")) as inv_form:
+            inv_form.partner_id = cust
+            self.assertEqual(inv_form.partner_id, cust)
+        with Form(self.env["account.move"].with_context(default_move_type="in_invoice")) as bill_form:
+            bill_form.partner_id = vend
+            self.assertEqual(bill_form.partner_id, vend)
