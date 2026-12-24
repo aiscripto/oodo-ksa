@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
 
     <t t-name="sa_modern_ui.SystrayControls">
-        <div class="sa_systray_controls">
+        <div class="sa_systray_controls" t-ref="systrayRoot">
             <span t-if="state.isStaging"
                   class="sa_env_pill"
                   title="Staging Environment — Test database (FayyadERP-STG)">
@@ -28,6 +28,54 @@
                     <t t-else="">Wide View</t>
                 </span>
             </button>
+
+            <div class="sa_theme_menu_wrap">
+                <button type="button"
+                        class="sa_theme_btn"
+                        t-att-class="{ 'is-open': state.themeMenuOpen }"
+                        title="Switch Color Theme"
+                        aria-haspopup="true"
+                        t-att-aria-expanded="state.themeMenuOpen ? 'true' : 'false'"
+                        t-on-click="toggleThemeMenu">
+                    <span class="sa_theme_swatch_mini"
+                          t-attf-style="background: {{activeTheme.accent}};"/>
+                    <span class="sa_theme_btn_label" t-esc="activeTheme.name"/>
+                    <i class="fa fa-caret-down" aria-hidden="true"/>
+                </button>
+
+                <div t-if="state.themeMenuOpen"
+                     class="sa_theme_popover"
+                     role="menu"
+                     aria-label="Theme Picker">
+                    <div class="sa_theme_popover_header">
+                        <span>Workspace Theme</span>
+                        <span class="text-muted fw-normal">Instant switch</span>
+                    </div>
+                    <div class="sa_theme_list">
+                        <t t-foreach="themes" t-as="theme" t-key="theme.id">
+                            <button type="button"
+                                    class="sa_theme_option"
+                                    t-att-class="{ 'is-active': state.themeId === theme.id }"
+                                    role="menuitemradio"
+                                    t-att-aria-checked="state.themeId === theme.id ? 'true' : 'false'"
+                                    t-on-click="() => this.selectTheme(theme.id)">
+                                <div class="sa_theme_swatches" aria-hidden="true">
+                                    <span t-attf-style="background: {{theme.nav}};"/>
+                                    <span t-attf-style="background: {{theme.accent}};"/>
+                                    <span t-attf-style="background: {{theme.canvas}};"/>
+                                </div>
+                                <div class="sa_theme_info">
+                                    <span class="sa_theme_name" t-esc="theme.name"/>
+                                    <span class="sa_theme_desc" t-esc="theme.desc"/>
+                                </div>
+                                <i t-if="state.themeId === theme.id"
+                                   class="fa fa-check sa_theme_check"
+                                   aria-hidden="true"/>
+                            </button>
+                        </t>
+                    </div>
+                </div>
+            </div>
         </div>
     </t>
 
