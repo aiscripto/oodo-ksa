@@ -36,6 +36,7 @@
             "sa_department_access/static/src/barcode/**/*",
             "sa_department_access/static/src/app_dashboard/**/*",
             "sa_department_access/static/src/product_duplicate_check/**/*",
+            "sa_department_access/static/src/serial_numbers/**/*",
         ],
     },
     "installable": True,
