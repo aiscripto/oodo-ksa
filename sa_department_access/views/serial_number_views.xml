@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Enable Product Lot / Serial Number tracking & Delivery Slip Lot display -->
-    <record id="base.group_user" model="res.groups">
-        <field name="implied_ids" eval="[
+    <function model="res.groups" name="write">
+        <value eval="[ref('base.group_user')]"/>
+        <value eval="{'implied_ids': [
             (4, ref('stock.group_production_lot')),
             (4, ref('stock.group_lot_on_delivery_slip')),
-        ]"/>
-    </record>
+        ]}"/>
+    </function>
 
     <!-- 1. Quotations & Sales Orders: Sr.# and Serial / Lot columns -->
     <record id="view_order_form_serial_numbers" model="ir.ui.view">
