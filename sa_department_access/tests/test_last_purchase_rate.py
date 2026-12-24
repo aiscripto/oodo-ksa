@@ -1100,3 +1100,36 @@ class TestLastPurchaseRate(TransactionCase):
             so_f.partner_id = cust
         with Form(self.env["purchase.order"]) as po_f:
             po_f.partner_id = vendor
+
+    def test_18_default_track_inventory(self):
+        from odoo.tests import Form
+
+        # New Goods product defaults Track Inventory (is_storable) to True
+        with Form(self.env["product.template"]) as pt_form:
+            pt_form.name = "Default Tracked Valve"
+            self.assertTrue(pt_form.is_storable)
+            tmpl_default = pt_form.save()
+        self.assertEqual(tmpl_default.type, "consu")
+        self.assertTrue(tmpl_default.is_storable)
+
+        # New Variant form also defaults is_storable to True
+        with Form(self.env["product.product"]) as pp_form:
+            pp_form.name = "Default Tracked Variant"
+            self.assertTrue(pp_form.is_storable)
+            prod_default = pp_form.save()
+        self.assertTrue(prod_default.is_storable)
+
+        # User can still untick Track Inventory manually on Goods item
+        with Form(self.env["product.template"]) as pt_uncheck:
+            pt_uncheck.name = "Consumable Untracked Item"
+            pt_uncheck.is_storable = False
+            tmpl_untracked = pt_uncheck.save()
+        self.assertEqual(tmpl_untracked.type, "consu")
+        self.assertFalse(tmpl_untracked.is_storable)
+
+        # Switching type to Service clears is_storable via compute_is_storable
+        svc = self.env["product.template"].create({
+            "name": "Installation Service",
+            "type": "service",
+        })
+        self.assertFalse(svc.is_storable)
