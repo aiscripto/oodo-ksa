@@ -47,3 +47,19 @@ class ResPartnerRoleBits(models.Model):
             if vals.get("is_vendor") and not vals.get("supplier_rank"):
                 vals["supplier_rank"] = 1
         return super().create(vals_list)
+
+
+class SaleOrderPartnerFilter(models.Model):
+    _inherit = "sale.order"
+
+    partner_id = fields.Many2one(
+        domain="[('commercial_partner_id.is_customer', '=', True)]",
+    )
+
+
+class PurchaseOrderPartnerFilter(models.Model):
+    _inherit = "purchase.order"
+
+    partner_id = fields.Many2one(
+        domain="[('commercial_partner_id.is_vendor', '=', True)]",
+    )

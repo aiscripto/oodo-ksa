@@ -88,4 +88,13 @@
             </xpath>
         </field>
     </record>
+
+    <!-- 7. Sales -> Customers & Purchase -> Vendors menu actions -->
+    <record id="account.res_partner_action_customer" model="ir.actions.act_window">
+        <field name="domain">[('is_customer', '=', True)]</field>
+    </record>
+
+    <record id="account.res_partner_action_supplier" model="ir.actions.act_window">
+        <field name="domain">[('is_vendor', '=', True)]</field>
+    </record>
 </odoo>
