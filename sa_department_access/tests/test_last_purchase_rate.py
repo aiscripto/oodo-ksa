@@ -992,3 +992,90 @@ class TestLastPurchaseRate(TransactionCase):
         with Form(self.env["account.move"].with_context(default_move_type="in_invoice")) as bill_form:
             bill_form.partner_id = vend
             self.assertEqual(bill_form.partner_id, vend)
+
+    def test_17_row_sr_no_and_product_serial_numbers(self):
+        from odoo.tests import Form
+
+        # Enable serial tracking test product
+        serial_tmpl = self.env["product.template"].create({
+            "name": "Serial Tracked Pump",
+            "type": "consu",
+            "is_storable": True,
+            "tracking": "serial",
+            "list_price": 250.0,
+            "standard_price": 150.0,
+        })
+        serial_prod = serial_tmpl.product_variant_id
+
+        # 1. PO Purchase with pre-entered serial numbers -> Receipt -> Vendor Bill
+        vendor = self.env["res.partner"].create({"name": "SN Vendor", "is_vendor": True})
+        po = self.env["purchase.order"].create({
+            "partner_id": vendor.id,
+            "order_line": [
+                (0, 0, {"display_type": "line_section", "name": "Serialized Equipment", "sequence": 1}),
+                (0, 0, {"product_id": serial_prod.id, "product_qty": 2.0, "price_unit": 150.0, "lot_names": "SN-PUMP-001, SN-PUMP-002", "sequence": 2}),
+                (0, 0, {"product_id": self.product.id, "product_qty": 1.0, "price_unit": 10.0, "sequence": 3}),
+            ],
+        })
+        self.assertEqual([l.sr_no for l in po.order_line], ["", "1", "2"])
+        po.button_confirm()
+        receipt = po.picking_ids[:1]
+        self.assertEqual([m.sr_no for m in receipt.move_ids_without_package], ["1", "2"])
+        self.assertEqual(receipt.move_ids_without_package[0].serial_no_display, "SN-PUMP-001, SN-PUMP-002")
+        receipt.button_validate()
+        self.assertEqual(po.order_line[1].serial_no_display, "SN-PUMP-001, SN-PUMP-002")
+
+        po.action_create_invoice()
+        bill = po.invoice_ids[:1]
+        bill_prod_lines = bill.invoice_line_ids.filtered(lambda l: l.display_type == "product")
+        self.assertEqual([l.sr_no for l in bill_prod_lines], ["1", "2"])
+        self.assertEqual(bill_prod_lines[0].serial_no_display, "SN-PUMP-001, SN-PUMP-002")
+
+        # 2. Quotation / Sales Order selecting specific serial lot -> Delivery -> Invoice
+        lot1 = self.env["stock.lot"].search([("name", "=", "SN-PUMP-001"), ("product_id", "=", serial_prod.id)], limit=1)
+        self.assertTrue(lot1)
+        cust = self.env["res.partner"].create({"name": "SN Buyer", "is_customer": True})
+        so = self.env["sale.order"].create({
+            "partner_id": cust.id,
+            "order_line": [
+                (0, 0, {"display_type": "line_note", "name": "Header Note", "sequence": 1}),
+                (0, 0, {"product_id": serial_prod.id, "product_uom_qty": 1.0, "price_unit": 250.0, "lot_ids": [(6, 0, lot1.ids)], "tax_id": [(5, 0, 0)], "sequence": 2}),
+                (0, 0, {"product_id": self.product.id, "product_uom_qty": 1.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)], "sequence": 3}),
+            ],
+        })
+        self.assertEqual([l.sr_no for l in so.order_line], ["", "1", "2"])
+        self.assertEqual(so.order_line[1].serial_no_display, "SN-PUMP-001")
+
+        # Verify Quotation PDF renders Sr.# and S/N
+        so_html, _ = self.env["ir.actions.report"]._render_qweb_html("sale.action_report_saleorder", so.ids)
+        self.assertIn(b"Sr.#", so_html)
+        self.assertIn(b"SN-PUMP-001", so_html)
+
+        # Verify PO PDF renders Sr.# and S/N
+        po_html, _ = self.env["ir.actions.report"]._render_qweb_html("purchase.action_report_purchase_order", po.ids)
+        self.assertIn(b"Sr.#", po_html)
+        self.assertIn(b"SN-PUMP-001", po_html)
+
+        so.action_confirm()
+        delivery = so.picking_ids.filtered(lambda p: p.picking_type_code == "outgoing")[:1]
+        self.assertEqual(delivery.move_ids_without_package[0].serial_no_display, "SN-PUMP-001")
+        delivery.button_validate()
+        deliv_html, _ = self.env["ir.actions.report"]._render_qweb_html("stock.action_report_delivery", delivery.ids)
+        self.assertIn(b"Sr.#", deliv_html)
+        self.assertIn(b"SN-PUMP-001", deliv_html)
+
+        inv = so._create_invoices()
+        inv.invoice_date = fields.Date.today()
+        inv.action_post()
+        inv_prod_lines = inv.invoice_line_ids.filtered(lambda l: l.display_type == "product")
+        self.assertEqual([l.sr_no for l in inv_prod_lines], ["1", "2"])
+        self.assertEqual(inv_prod_lines[0].serial_no_display, "SN-PUMP-001")
+        inv_html, _ = self.env["ir.actions.report"]._render_qweb_html("account.account_invoices", inv.ids)
+        self.assertIn(b"Sr.#", inv_html)
+        self.assertIn(b"SN-PUMP-001", inv_html)
+
+        # Verify Form views compile cleanly
+        with Form(self.env["sale.order"]) as so_f:
+            so_f.partner_id = cust
+        with Form(self.env["purchase.order"]) as po_f:
+            po_f.partner_id = vendor

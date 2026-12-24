@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Enable Product Lot / Serial Number tracking & Delivery Slip Lot display -->
+    <record id="base.group_user" model="res.groups">
+        <field name="implied_ids" eval="[
+            (4, ref('stock.group_production_lot')),
+            (4, ref('stock.group_lot_on_delivery_slip')),
+        ]"/>
+    </record>
+
+    <!-- 1. Quotations & Sales Orders: Sr.# and Serial / Lot columns -->
+    <record id="view_order_form_serial_numbers" model="ir.ui.view">
+        <field name="name">sale.order.form.serial.numbers</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_id']" position="before">
+                <field name="sr_no" string="Sr.#" width="38px" readonly="1" optional="show"/>
+                <field name="product_tracking" column_invisible="True"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_uom'][not(@column_invisible)]" position="after">
+                <field name="lot_ids"
+                       string="Serial / Lot"
+                       widget="many2many_tags"
+                       width="125px"
+                       optional="show"
+                       options="{'no_create': True}"
+                       readonly="state in ('sale', 'done', 'cancel')"/>
+                <field name="serial_no_display"
+                       string="Delivered S/N"
+                       width="125px"
+                       optional="show"
+                       column_invisible="parent.state not in ('sale', 'done')"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 2. Purchase Orders & RFQs: Sr.# and Serial / Lot columns -->
+    <record id="view_purchase_order_form_serial_numbers" model="ir.ui.view">
+        <field name="name">purchase.order.form.serial.numbers</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_id']" position="before">
+                <field name="sr_no" string="Sr.#" width="38px" readonly="1" optional="show"/>
+                <field name="product_tracking" column_invisible="True"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='product_uom'][not(@column_invisible)]" position="after">
+                <field name="lot_names"
+                       string="Enter S/N"
+                       width="125px"
+                       optional="show"
+                       placeholder="e.g. SN01, SN02"
+                       readonly="state in ('purchase', 'done', 'cancel')"/>
+                <field name="serial_no_display"
+                       string="Received S/N"
+                       width="125px"
+                       optional="show"
+                       column_invisible="parent.state not in ('purchase', 'done')"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 3. Invoices & Vendor Bills: Sr.# and Serial / Lot columns -->
+    <record id="view_move_form_serial_numbers" model="ir.ui.view">
+        <field name="name">account.move.form.serial.numbers</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='product_id']" position="before">
+                <field name="sr_no" string="Sr.#" width="38px" readonly="1" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='product_uom_id'][not(@column_invisible)]" position="after">
+                <field name="serial_no_display" string="Serial / Lot" width="125px" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 4. Inventory Transfers / Deliveries / Receipts: Sr.# and Serial / Lot columns -->
+    <record id="view_picking_form_serial_numbers" model="ir.ui.view">
+        <field name="name">stock.picking.form.serial.numbers</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_id']" position="before">
+                <field name="sr_no" string="Sr.#" width="38px" readonly="1" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_id']" position="after">
+                <field name="serial_no_display" string="Serial / Lot" width="130px" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 5. Quotation / Sales Order PDF: Sr.# column + Serial / Lot line info -->
+    <template id="report_saleorder_document_serial_numbers" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//th[@name='th_description']" position="before">
+            <th name="th_sr_no" class="text-center" style="width: 5%;">Sr.#</th>
+        </xpath>
+        <xpath expr="//td[@name='td_name']" position="before">
+            <td name="td_sr_no" class="text-center">
+                <span t-out="line.sr_no"/>
+            </td>
+        </xpath>
+        <xpath expr="//td[@name='td_name']" position="inside">
+            <div t-if="line.serial_no_display" style="font-size: 0.85em; color: #555;">
+                S/N: <span t-out="line.serial_no_display"/>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- 6. Purchase Order PDF: Sr.# column + Serial / Lot line info -->
+    <template id="report_purchaseorder_document_serial_numbers" inherit_id="purchase.report_purchaseorder_document">
+        <xpath expr="//th[@name='th_description']" position="before">
+            <th name="th_sr_no" class="text-center" style="width: 5%;"><strong>Sr.#</strong></th>
+        </xpath>
+        <xpath expr="//td[@id='product']" position="before">
+            <td name="td_sr_no" class="text-center">
+                <span t-out="line.sr_no"/>
+            </td>
+        </xpath>
+        <xpath expr="//td[@id='product']" position="inside">
+            <div t-if="line.serial_no_display" style="font-size: 0.85em; color: #555;">
+                S/N: <span t-out="line.serial_no_display"/>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- 7. Request for Quotation (RFQ) PDF: Sr.# column + Serial / Lot line info -->
+    <template id="report_purchasequotation_document_serial_numbers" inherit_id="purchase.report_purchasequotation_document">
+        <xpath expr="//th[@name='th_description']" position="before">
+            <th name="th_sr_no" class="text-center" style="width: 5%;"><strong>Sr.#</strong></th>
+        </xpath>
+        <xpath expr="//td[@id='product']" position="before">
+            <td name="td_sr_no" class="text-center">
+                <span t-out="order_line.sr_no"/>
+            </td>
+        </xpath>
+        <xpath expr="//td[@id='product']" position="inside">
+            <div t-if="order_line.serial_no_display" style="font-size: 0.85em; color: #555;">
+                S/N: <span t-out="order_line.serial_no_display"/>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- 8. Delivery Slip PDF: Sr.# column + Serial / Lot info -->
+    <template id="report_delivery_document_serial_numbers" inherit_id="stock.report_delivery_document">
+        <xpath expr="//th[@name='th_sm_product']" position="before">
+            <th name="th_sm_sr_no" class="text-center" style="width: 5%;"><strong>Sr.#</strong></th>
+        </xpath>
+        <xpath expr="//table[@name='stock_move_table']/tbody/tr/td[1]" position="before">
+            <td name="td_sm_sr_no" class="text-center">
+                <span t-out="move.sr_no"/>
+            </td>
+        </xpath>
+        <xpath expr="//table[@name='stock_move_table']/tbody/tr/td[@name='td_sm_pick_from']/preceding-sibling::td[1]" position="inside">
+            <div t-if="move.serial_no_display" style="font-size: 0.85em; color: #555;">
+                S/N: <span t-out="move.serial_no_display"/>
+            </div>
+        </xpath>
+        <xpath expr="//th[@name='th_sml_product']" position="before">
+            <th name="th_sml_sr_no" class="text-center" style="width: 5%;"><strong>Sr.#</strong></th>
+        </xpath>
+    </template>
+
+    <template id="stock_report_delivery_has_serial_move_line_sr_no" inherit_id="stock.stock_report_delivery_has_serial_move_line">
+        <xpath expr="//td[1]" position="before">
+            <td name="td_sml_sr_no" class="text-center">
+                <span t-out="move_line.move_id.sr_no"/>
+            </td>
+        </xpath>
+    </template>
+
+    <template id="stock_report_delivery_aggregated_move_lines_sr_no" inherit_id="stock.stock_report_delivery_aggregated_move_lines">
+        <xpath expr="//td[1]" position="before">
+            <td name="td_sml_sr_no" class="text-center">
+                <span t-out="line_index + 1"/>
+            </td>
+        </xpath>
+    </template>
+</odoo>

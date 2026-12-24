@@ -12,3 +12,4 @@ from . import product_code
 from . import product_catalog_batch
 from . import barcode_support
 from . import partner_type
+from . import serial_number_support
