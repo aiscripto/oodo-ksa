@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Visible Is Customer / Is Vendor toggle bits on Contact Form -->
+    <record id="view_partner_form_role_bits" model="ir.ui.view">
+        <field name="name">res.partner.form.role.bits</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="is_customer" widget="boolean_toggle"/>
+                <field name="is_vendor" widget="boolean_toggle"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 2. Customer / Vendor columns on Contacts List -->
+    <record id="view_partner_tree_role_bits" model="ir.ui.view">
+        <field name="name">res.partner.list.role.bits</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='vat']" position="after">
+                <field name="is_customer" string="Customer" widget="boolean_toggle" optional="show"/>
+                <field name="is_vendor" string="Vendor" widget="boolean_toggle" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 3. Quick Filters in Contacts Search -->
+    <record id="view_res_partner_filter_role_bits" model="ir.ui.view">
+        <field name="name">res.partner.search.role.bits</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='inactive']" position="before">
+                <filter string="Customers" name="sa_is_customer" domain="[('is_customer', '=', True)]"/>
+                <filter string="Vendors" name="sa_is_vendor" domain="[('is_vendor', '=', True)]"/>
+                <filter string="Both (Customer &amp; Vendor)" name="sa_both_roles" domain="[('is_customer', '=', True), ('is_vendor', '=', True)]"/>
+                <separator/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 4. Sales Orders: Show ONLY Customers -->
+    <record id="view_sale_order_form_customer_only" model="ir.ui.view">
+        <field name="name">sale.order.form.customer.only</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet//field[@name='partner_id']" position="attributes">
+                <attribute name="domain">[('commercial_partner_id.is_customer', '=', True)]</attribute>
+                <attribute name="context">{'res_partner_search_mode': 'customer', 'default_is_customer': True, 'default_customer_rank': 1, 'show_address': 1, 'show_vat': True}</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 5. Purchase Orders / RFQs: Show ONLY Vendors -->
+    <record id="view_purchase_order_form_vendor_only" model="ir.ui.view">
+        <field name="name">purchase.order.form.vendor.only</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet//field[@name='partner_id']" position="attributes">
+                <attribute name="domain">[('commercial_partner_id.is_vendor', '=', True)]</attribute>
+                <attribute name="context">{'res_partner_search_mode': 'supplier', 'default_is_vendor': True, 'default_supplier_rank': 1, 'show_vat': True}</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 6. Customer Invoices (Customers only) & Vendor Bills (Vendors only) -->
+    <record id="view_move_form_partner_role_domain" model="ir.ui.view">
+        <field name="name">account.move.form.partner.role.domain</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@id='header_left_group']//field[@name='partner_id']" position="attributes">
+                <attribute name="domain">[('commercial_partner_id.is_customer', '=?', True if move_type in ('out_invoice', 'out_refund', 'out_receipt') else None), ('commercial_partner_id.is_vendor', '=?', True if move_type in ('in_invoice', 'in_refund', 'in_receipt') else None)]</attribute>
+                <attribute name="context">{
+                    'res_partner_search_mode': (context.get('default_move_type', 'entry') in ('out_invoice', 'out_refund', 'out_receipt') and 'customer') or (context.get('default_move_type', 'entry') in ('in_invoice', 'in_refund', 'in_receipt') and 'supplier') or False,
+                    'default_is_customer': context.get('default_move_type', 'entry') in ('out_invoice', 'out_refund', 'out_receipt'),
+                    'default_customer_rank': 1 if context.get('default_move_type', 'entry') in ('out_invoice', 'out_refund', 'out_receipt') else 0,
+                    'default_is_vendor': context.get('default_move_type', 'entry') in ('in_invoice', 'in_refund', 'in_receipt'),
+                    'default_supplier_rank': 1 if context.get('default_move_type', 'entry') in ('in_invoice', 'in_refund', 'in_receipt') else 0,
+                    'show_address': 1,
+                    'default_is_company': True,
+                    'show_vat': True,
+                }</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

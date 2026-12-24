@@ -1,0 +1,49 @@
+from odoo import api, fields, models
+
+
+class ResPartnerRoleBits(models.Model):
+    _inherit = "res.partner"
+
+    is_customer = fields.Boolean(
+        string="Is Customer",
+        compute="_compute_partner_role_bits",
+        inverse="_inverse_is_customer",
+        store=True,
+        help="Show this contact as a Customer in Sales Orders and Customer Invoices.",
+    )
+    is_vendor = fields.Boolean(
+        string="Is Vendor",
+        compute="_compute_partner_role_bits",
+        inverse="_inverse_is_vendor",
+        store=True,
+        help="Show this contact as a Vendor in Purchase Orders and Vendor Bills.",
+    )
+
+    @api.depends("customer_rank", "supplier_rank")
+    def _compute_partner_role_bits(self):
+        for partner in self:
+            partner.is_customer = (partner.customer_rank or 0) > 0
+            partner.is_vendor = (partner.supplier_rank or 0) > 0
+
+    def _inverse_is_customer(self):
+        for partner in self:
+            if partner.is_customer and (partner.customer_rank or 0) <= 0:
+                partner.customer_rank = 1
+            elif not partner.is_customer and (partner.customer_rank or 0) > 0:
+                partner.customer_rank = 0
+
+    def _inverse_is_vendor(self):
+        for partner in self:
+            if partner.is_vendor and (partner.supplier_rank or 0) <= 0:
+                partner.supplier_rank = 1
+            elif not partner.is_vendor and (partner.supplier_rank or 0) > 0:
+                partner.supplier_rank = 0
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get("is_customer") and not vals.get("customer_rank"):
+                vals["customer_rank"] = 1
+            if vals.get("is_vendor") and not vals.get("supplier_rank"):
+                vals["supplier_rank"] = 1
+        return super().create(vals_list)
