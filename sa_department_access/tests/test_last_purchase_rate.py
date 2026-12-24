@@ -1012,7 +1012,7 @@ class TestLastPurchaseRate(TransactionCase):
         po = self.env["purchase.order"].create({
             "partner_id": vendor.id,
             "order_line": [
-                (0, 0, {"display_type": "line_section", "name": "Serialized Equipment", "sequence": 1}),
+                (0, 0, {"display_type": "line_section", "name": "Serialized Equipment", "product_qty": 0.0, "sequence": 1}),
                 (0, 0, {"product_id": serial_prod.id, "product_qty": 2.0, "price_unit": 150.0, "lot_names": "SN-PUMP-001, SN-PUMP-002", "sequence": 2}),
                 (0, 0, {"product_id": self.product.id, "product_qty": 1.0, "price_unit": 10.0, "sequence": 3}),
             ],
@@ -1022,6 +1022,9 @@ class TestLastPurchaseRate(TransactionCase):
         receipt = po.picking_ids[:1]
         self.assertEqual([m.sr_no for m in receipt.move_ids_without_package], ["1", "2"])
         self.assertEqual(receipt.move_ids_without_package[0].serial_no_display, "SN-PUMP-001, SN-PUMP-002")
+        for m in receipt.move_ids_without_package:
+            m.quantity = m.product_uom_qty
+            m.picked = True
         receipt.button_validate()
         self.assertEqual(po.order_line[1].serial_no_display, "SN-PUMP-001, SN-PUMP-002")
 
@@ -1059,6 +1062,9 @@ class TestLastPurchaseRate(TransactionCase):
         so.action_confirm()
         delivery = so.picking_ids.filtered(lambda p: p.picking_type_code == "outgoing")[:1]
         self.assertEqual(delivery.move_ids_without_package[0].serial_no_display, "SN-PUMP-001")
+        for m in delivery.move_ids_without_package:
+            m.quantity = m.product_uom_qty
+            m.picked = True
         delivery.button_validate()
         deliv_html, _ = self.env["ir.actions.report"]._render_qweb_html("stock.action_report_delivery", delivery.ids)
         self.assertIn(b"Sr.#", deliv_html)
