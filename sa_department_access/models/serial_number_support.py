@@ -4,9 +4,10 @@ from odoo import _, api, fields, models
 
 
 def _assign_line_sr_no(lines, skip_fn=None):
-    """Assign 1-based sequential line numbers, leaving section/note lines blank."""
+    """Assign 1-based sequential line numbers in sequence order, leaving section/note lines blank."""
+    ordered = lines.sorted(key=lambda l: (l.sequence or 0, l.id if isinstance(l.id, int) else 999999999))
     counter = 0
-    for line in lines:
+    for line in ordered:
         if skip_fn and skip_fn(line):
             line.sr_no = ""
         else:
@@ -117,11 +118,8 @@ class AccountMoveLineSerial(models.Model):
     def _compute_sr_no(self):
         moves = self.mapped("move_id")
         for move in moves:
-            sorted_lines = move.invoice_line_ids.sorted(
-                key=lambda l: (l.sequence, l.id if isinstance(l.id, int) else 0)
-            )
             _assign_line_sr_no(
-                sorted_lines,
+                move.invoice_line_ids,
                 skip_fn=lambda l: l.display_type != "product",
             )
         for line in self.filtered(lambda l: not l.move_id):

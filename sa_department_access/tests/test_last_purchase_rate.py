@@ -1080,6 +1080,21 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertIn(b"Sr.#", inv_html)
         self.assertIn(b"SN-PUMP-001", inv_html)
 
+        # Verify moving a product row up/down via sequence automatically renumbers sr_no
+        line_first = so.order_line[1]
+        line_second = so.order_line[2]
+        line_first.write({"sequence": 20})
+        line_second.write({"sequence": 5})
+        self.assertEqual(line_second.sr_no, "1")
+        self.assertEqual(line_first.sr_no, "2")
+
+        po_line_first = po.order_line[1]
+        po_line_second = po.order_line[2]
+        po_line_first.write({"sequence": 20})
+        po_line_second.write({"sequence": 5})
+        self.assertEqual(po_line_second.sr_no, "1")
+        self.assertEqual(po_line_first.sr_no, "2")
+
         # Verify Form views compile cleanly
         with Form(self.env["sale.order"]) as so_f:
             so_f.partner_id = cust
