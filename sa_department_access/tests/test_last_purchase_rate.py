@@ -1127,9 +1127,20 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertEqual(tmpl_untracked.type, "consu")
         self.assertFalse(tmpl_untracked.is_storable)
 
-        # Switching type to Service clears is_storable via compute_is_storable
+        # Switching type to Service clears is_storable on create and in Form
         svc = self.env["product.template"].create({
             "name": "Installation Service",
             "type": "service",
         })
         self.assertFalse(svc.is_storable)
+        svc_pp = self.env["product.product"].create({
+            "name": "Installation Service Variant",
+            "type": "service",
+        })
+        self.assertFalse(svc_pp.is_storable)
+        with Form(self.env["product.template"]) as pt_svc:
+            pt_svc.name = "UI Switched Service"
+            self.assertTrue(pt_svc.is_storable)
+            pt_svc.type = "service"
+            saved_svc = pt_svc.save()
+        self.assertFalse(saved_svc.is_storable)

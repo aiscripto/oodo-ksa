@@ -61,7 +61,9 @@ def _resolve_auto_barcode(env, preferred_code=False):
 class ProductTemplate(models.Model):
     _inherit = "product.template"
 
-    is_storable = fields.Boolean(default=True)
+    is_storable = fields.Boolean(
+        default=lambda self: self.env.context.get("default_type", "consu") == "consu",
+    )
     purchase_tax_string = fields.Char(compute="_compute_purchase_tax_string")
 
     @api.depends("supplier_taxes_id", "standard_price")
@@ -208,6 +210,8 @@ class ProductTemplate(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            if vals.get("type") and vals["type"] != "consu":
+                vals["is_storable"] = False
             if not vals.get("attribute_line_ids"):
                 if not vals.get("default_code"):
                     code = _next_available_product_code(self.env)
@@ -239,6 +243,8 @@ class ProductProduct(models.Model):
     def create(self, vals_list):
         tmpl_model = self.env["product.template"].sudo()
         for vals in vals_list:
+            if vals.get("type") and vals["type"] != "consu":
+                vals["is_storable"] = False
             if not vals.get("default_code"):
                 tmpl_id = vals.get("product_tmpl_id")
                 tmpl = tmpl_model.browse(tmpl_id) if tmpl_id else tmpl_model
