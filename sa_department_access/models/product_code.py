@@ -61,6 +61,7 @@ def _resolve_auto_barcode(env, preferred_code=False):
 class ProductTemplate(models.Model):
     _inherit = "product.template"
 
+    is_storable = fields.Boolean(default=True)
     purchase_tax_string = fields.Char(compute="_compute_purchase_tax_string")
 
     @api.depends("supplier_taxes_id", "standard_price")
