@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="sa_modern_ui.SystrayControls">
+        <div class="sa_systray_controls">
+            <span t-if="state.isStaging"
+                  class="sa_env_pill"
+                  title="Staging Environment — Test database (FayyadERP-STG)">
+                <span class="sa_env_dot" aria-hidden="true"/>
+                <span>Staging</span>
+            </span>
+
+            <span t-if="state.branchLabel"
+                  class="sa_branch_pill"
+                  t-att-title="'Active Department / Warehouse: ' + state.branchLabel">
+                <i class="fa fa-map-marker" aria-hidden="true"/>
+                <span t-esc="state.branchLabel"/>
+            </span>
+
+            <button type="button"
+                    class="sa_chatter_toggle_btn"
+                    t-att-class="{ 'is-collapsed': state.chatterCollapsed }"
+                    t-att-title="state.chatterCollapsed ? 'Show Right Chatter (Alt+C)' : 'Hide Right Chatter for Wide Tables (Alt+C)'"
+                    t-on-click="toggleChatter">
+                <i t-attf-class="fa {{state.chatterCollapsed ? 'fa-columns' : 'fa-compress'}}" aria-hidden="true"/>
+                <span class="sa_chatter_label">
+                    <t t-if="state.chatterCollapsed">Show Chatter</t>
+                    <t t-else="">Wide View</t>
+                </span>
+            </button>
+        </div>
+    </t>
+
+</templates>

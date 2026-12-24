@@ -1,0 +1,276 @@
+/* SA Modern UI — Modern Gulf Trade Portal (Operate Mode) */
+
+::selection {
+    background: rgba(15, 118, 110, 0.2);
+    color: #0d2b2e;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+    caret-color: #0f766e;
+}
+
+:focus-visible {
+    outline: 2px solid rgba(15, 118, 110, 0.45);
+    outline-offset: 1px;
+}
+
+/* Subtle palette-matched scrollbars */
+.o_web_client *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.o_web_client *::-webkit-scrollbar-thumb {
+    background: rgba(13, 43, 46, 0.22);
+    border-radius: 999px;
+}
+
+.o_web_client *::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 118, 110, 0.42);
+}
+
+/* Top Navbar */
+.o_main_navbar {
+    background: #0d2b2e !important;
+    border-bottom: 1px solid #164e52 !important;
+    box-shadow: 0 2px 10px rgba(2, 18, 20, 0.14);
+
+    .o_menu_brand,
+    .o_nav_entry,
+    .o_menu_sections .dropdown-toggle,
+    .o_menu_systray > * > button,
+    .o_menu_systray > * > a {
+        transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .o_menu_sections .dropdown-toggle:hover,
+    .o_menu_sections .o_nav_entry:hover,
+    .o_menu_brand:hover {
+        background-color: rgba(255, 255, 255, 0.12) !important;
+        border-radius: 6px;
+    }
+}
+
+/* Systray Environment Pill, Branch Tag & Chatter Toggle */
+.sa_systray_controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 6px;
+    height: 100%;
+}
+
+.sa_env_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+    line-height: 1.2;
+    user-select: none;
+
+    .sa_env_dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #d97706;
+    }
+}
+
+.sa_branch_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ccfbf1;
+    border: 1px solid rgba(153, 246, 228, 0.28);
+    line-height: 1.25;
+    max-width: 170px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sa_chatter_toggle_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(153, 246, 228, 0.25);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ecfdf5;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.18);
+        border-color: rgba(153, 246, 228, 0.5);
+    }
+
+    &.is-collapsed {
+        background: rgba(15, 118, 110, 0.45);
+        border-color: #2dd4bf;
+        color: #ffffff;
+    }
+}
+
+/* Collapsible Side Chatter Mode */
+body.sa-chatter-collapsed {
+    .o_form_view .o-mail-Form-chatter.o-aside,
+    .o_form_view .o-mail-ChatterContainer.o-aside {
+        display: none !important;
+    }
+
+    .o_form_view .o_form_sheet_bg:has(+ .o-mail-Form-chatter.o-aside) {
+        flex: 1 1 100% !important;
+        max-width: 100% !important;
+    }
+
+    .o_form_view .o_form_sheet {
+        max-width: 100% !important;
+    }
+}
+
+/* Alabaster Workspace & Crisp Form Sheets */
+.o_action_manager {
+    background-color: #f8faf9;
+}
+
+.o_form_view {
+    .o_form_sheet_bg {
+        background: #f8faf9;
+    }
+
+    .o_form_sheet {
+        border: 1px solid #dbe4e2;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(13, 43, 46, 0.05);
+        background: #ffffff;
+    }
+
+    .o_form_statusbar {
+        background: #ffffff;
+        border-bottom: 1px solid #dbe4e2;
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+}
+
+/* Refined Control Panel & Buttons */
+.o_control_panel {
+    background: #ffffff;
+    border-bottom: 1px solid #dbe4e2 !important;
+}
+
+.btn {
+    border-radius: 7px;
+    font-weight: 500;
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
+
+    &:active:not(:disabled) {
+        transform: translateY(0.5px);
+    }
+}
+
+.btn-primary {
+    background-color: #0f766e;
+    border-color: #0f766e;
+
+    &:hover,
+    &:focus-visible {
+        background-color: #0b5b55;
+        border-color: #0b5b55;
+    }
+}
+
+.btn-outline-primary {
+    color: #0f766e;
+    border-color: #0f766e;
+
+    &:hover {
+        background-color: #0f766e;
+        border-color: #0f766e;
+        color: #ffffff;
+    }
+}
+
+/* Sticky List Headers & Tabular Numeric Data */
+.o_list_view .o_list_table {
+    > thead > tr > th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background-color: #f1f5f4;
+        color: #0d2b2e;
+        font-weight: 700;
+        border-bottom: 1px solid #cbd5e1;
+    }
+
+    > tbody > tr.o_data_row:hover > td {
+        background-color: #f0fdfa;
+    }
+}
+
+.o_list_number,
+.o_monetary_cell,
+.o_field_monetary,
+.o_field_float,
+.oe_subtotal_footer {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Bilingual Arabic + English Directional Clarity */
+.o_field_widget[name="name"],
+.o_field_widget[name="product_id"],
+.o_field_widget[name="product_template_id"],
+.o_kanban_record_title,
+td[name="product_id"],
+td[name="product_template_id"],
+td[name="name"] {
+    unicode-bidi: plaintext;
+    line-height: 1.45;
+}
+
+/* Cleaner Notebook Tabs & Statusbar Pills */
+.o_notebook .nav-tabs .nav-link.active {
+    color: #0f766e;
+    border-bottom-color: #0f766e;
+    font-weight: 600;
+}
+
+.o_field_statusbar > .o_statusbar_status > .btn.o_arrow_button_current {
+    background-color: #ecfdf5 !important;
+    color: #065f46 !important;
+    border-color: #a7f3d0 !important;
+    font-weight: 700;
+}
+
+@media (max-width: 768px) {
+    .sa_branch_pill,
+    .sa_chatter_toggle_btn .sa_chatter_label {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_main_navbar *,
+    .btn {
+        transition: none !important;
+    }
+}
