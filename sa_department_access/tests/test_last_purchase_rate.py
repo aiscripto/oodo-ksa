@@ -960,8 +960,24 @@ class TestLastPurchaseRate(TransactionCase):
         # View domain checks across Sales, Purchase, and Account Move
         so_view = self.env["sale.order"].get_view(view_type="form")["arch"]
         self.assertIn("commercial_partner_id.is_customer", so_view)
+        self.assertEqual(
+            self.env["sale.order"]._fields["partner_id"].domain,
+            "[('commercial_partner_id.is_customer', '=', True)]",
+        )
         po_view = self.env["purchase.order"].get_view(view_type="form")["arch"]
         self.assertIn("commercial_partner_id.is_vendor", po_view)
+        self.assertEqual(
+            self.env["purchase.order"]._fields["partner_id"].domain,
+            "[('commercial_partner_id.is_vendor', '=', True)]",
+        )
+        self.assertEqual(
+            self.env.ref("account.res_partner_action_customer").domain,
+            "[('is_customer', '=', True)]",
+        )
+        self.assertEqual(
+            self.env.ref("account.res_partner_action_supplier").domain,
+            "[('is_vendor', '=', True)]",
+        )
 
         # Verify Form loading works cleanly for SO, PO, Customer Invoice, and Vendor Bill
         with Form(self.env["sale.order"]) as so_form:
