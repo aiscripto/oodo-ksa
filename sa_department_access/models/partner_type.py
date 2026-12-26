@@ -4,10 +4,27 @@ from odoo import api, fields, models
 class ResPartnerRoleBits(models.Model):
     _inherit = "res.partner"
 
+    def _default_is_customer(self):
+        ctx = self.env.context
+        return bool(
+            ctx.get("default_is_customer")
+            or (ctx.get("default_customer_rank") or 0) > 0
+            or ctx.get("res_partner_search_mode") == "customer"
+        )
+
+    def _default_is_vendor(self):
+        ctx = self.env.context
+        return bool(
+            ctx.get("default_is_vendor")
+            or (ctx.get("default_supplier_rank") or 0) > 0
+            or ctx.get("res_partner_search_mode") == "supplier"
+        )
+
     is_customer = fields.Boolean(
         string="Is Customer",
         compute="_compute_partner_role_bits",
         inverse="_inverse_is_customer",
+        default=_default_is_customer,
         store=True,
         help="Show this contact as a Customer in Sales Orders and Customer Invoices.",
     )
@@ -15,6 +32,7 @@ class ResPartnerRoleBits(models.Model):
         string="Is Vendor",
         compute="_compute_partner_role_bits",
         inverse="_inverse_is_vendor",
+        default=_default_is_vendor,
         store=True,
         help="Show this contact as a Vendor in Purchase Orders and Vendor Bills.",
     )
@@ -44,8 +62,12 @@ class ResPartnerRoleBits(models.Model):
         for vals in vals_list:
             if vals.get("is_customer") and not vals.get("customer_rank"):
                 vals["customer_rank"] = 1
+            elif (vals.get("customer_rank") or 0) > 0 and "is_customer" not in vals:
+                vals["is_customer"] = True
             if vals.get("is_vendor") and not vals.get("supplier_rank"):
                 vals["supplier_rank"] = 1
+            elif (vals.get("supplier_rank") or 0) > 0 and "is_vendor" not in vals:
+                vals["is_vendor"] = True
         return super().create(vals_list)
 
 

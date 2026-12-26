@@ -89,12 +89,14 @@
         </field>
     </record>
 
-    <!-- 7. Sales -> Customers & Purchase -> Vendors menu actions -->
+    <!-- 7. Sales/Accounting -> Customers & Purchase/Accounting -> Vendors menu actions -->
     <record id="account.res_partner_action_customer" model="ir.actions.act_window">
         <field name="domain">[('is_customer', '=', True)]</field>
+        <field name="context">{'search_default_customer': 1, 'res_partner_search_mode': 'customer', 'default_is_company': True, 'default_is_customer': True, 'default_customer_rank': 1}</field>
     </record>
 
     <record id="account.res_partner_action_supplier" model="ir.actions.act_window">
         <field name="domain">[('is_vendor', '=', True)]</field>
+        <field name="context">{'search_default_supplier': 1, 'res_partner_search_mode': 'supplier', 'default_is_company': True, 'default_is_vendor': True, 'default_supplier_rank': 1}</field>
     </record>
 </odoo>

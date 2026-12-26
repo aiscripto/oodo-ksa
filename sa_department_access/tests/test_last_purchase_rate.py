@@ -993,6 +993,45 @@ class TestLastPurchaseRate(TransactionCase):
             bill_form.partner_id = vend
             self.assertEqual(bill_form.partner_id, vend)
 
+        # Accounting/Purchase Vendors menu -> New creates an active Vendor visible in list
+        import ast
+        vend_action = self.env.ref("account.res_partner_action_supplier")
+        vend_ctx = ast.literal_eval(vend_action.context)
+        with Form(Partner.with_context(**vend_ctx)) as v_form:
+            self.assertTrue(v_form.is_vendor)
+            self.assertFalse(v_form.is_customer)
+            v_form.name = "Created From Vendors Menu"
+            saved_v = v_form.save()
+        self.assertTrue(saved_v.is_vendor)
+        self.assertGreater(saved_v.supplier_rank, 0)
+        self.assertIn(saved_v, Partner.search(ast.literal_eval(vend_action.domain)))
+
+        # Sales/Accounting Customers menu -> New creates an active Customer visible in list
+        cust_action = self.env.ref("account.res_partner_action_customer")
+        cust_ctx = ast.literal_eval(cust_action.context)
+        with Form(Partner.with_context(**cust_ctx)) as c_form:
+            self.assertTrue(c_form.is_customer)
+            self.assertFalse(c_form.is_vendor)
+            c_form.name = "Created From Customers Menu"
+            saved_c = c_form.save()
+        self.assertTrue(saved_c.is_customer)
+        self.assertGreater(saved_c.customer_rank, 0)
+        self.assertIn(saved_c, Partner.search(ast.literal_eval(cust_action.domain)))
+
+        # Unchecking Is Vendor on Vendors menu form clears vendor rank cleanly
+        with Form(Partner.with_context(**vend_ctx)) as v_uncheck:
+            v_uncheck.is_vendor = False
+            v_uncheck.name = "Unticked Vendor Form"
+            saved_plain = v_uncheck.save()
+        self.assertFalse(saved_plain.is_vendor)
+        self.assertEqual(saved_plain.supplier_rank, 0)
+
+        # Rank-based create also populates role bits
+        rank_vend = Partner.create({"name": "Rank Only Vendor", "supplier_rank": 1})
+        self.assertTrue(rank_vend.is_vendor)
+        rank_cust = Partner.create({"name": "Rank Only Customer", "customer_rank": 1})
+        self.assertTrue(rank_cust.is_customer)
+
     def test_17_row_sr_no_and_product_serial_numbers(self):
         from odoo.tests import Form
 
