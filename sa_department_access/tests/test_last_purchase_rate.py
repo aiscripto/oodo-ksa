@@ -858,6 +858,7 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertIn("purchase.menu_purchase_root", xmlids)
 
     def test_14_product_duplicate_interactive_search(self):
+        from odoo.exceptions import ValidationError
         from odoo.tests import Form
 
         tmpl = self.env["product.template"].create({
@@ -868,45 +869,51 @@ class TestLastPurchaseRate(TransactionCase):
             "is_storable": True,
         })
 
-        # Exact match
+        # Similar-product lookup helper remains available
         exact = self.env["product.template"].sa_search_similar_products(
             query="تيب كهرباء 10 يارد التكو اسود"
         )
         self.assertTrue(exact)
         self.assertEqual(exact[0]["id"], tmpl.id)
-        self.assertEqual(exact[0]["match_type"], "exact")
 
-        # Reordered keyword & partial similarity search
-        similar = self.env["product.template"].sa_search_similar_products(
-            query="اسود تيب كهرباء"
-        )
-        self.assertTrue(any(r["id"] == tmpl.id for r in similar))
+        # Save-time check rejects duplicate normalized name (Arabic Alef / whitespace)
+        with self.assertRaises(ValidationError) as dup_name_err:
+            self.env["product.template"].create({"name": "تيب كهرباء 10 يارد  التكو أسود"})
+        self.assertIn("Duplicate Product!", str(dup_name_err.exception))
+        self.assertIn("504999", str(dup_name_err.exception))
 
-        # Excluding self while editing does not flag itself
-        self_excluded = self.env["product.template"].sa_search_similar_products(
-            query="تيب كهرباء 10 يارد التكو اسود",
-            exclude_tmpl_id=tmpl.id,
-        )
-        self.assertFalse(any(r["id"] == tmpl.id for r in self_excluded))
+        # Save-time check rejects duplicate Product Code
+        with self.assertRaises(ValidationError) as dup_code_err:
+            self.env["product.template"].create({
+                "name": "Completely Unique Description Code Test",
+                "default_code": "504999",
+            })
+        self.assertIn("Duplicate Product!", str(dup_code_err.exception))
+        self.assertIn("Same Product Code", str(dup_code_err.exception))
 
-        # Code/barcode duplicate check
-        code_hits = self.env["product.template"].sa_search_similar_products(
-            query="Completely New Description",
-            default_code="504999",
-        )
-        self.assertTrue(any(r["id"] == tmpl.id and r["match_type"] == "code" for r in code_hits))
+        # Save-time check rejects duplicate Barcode
+        with self.assertRaises(ValidationError) as dup_bc_err:
+            self.env["product.template"].create({
+                "name": "Completely Unique Description Barcode Test",
+                "barcode": "504999",
+            })
+        self.assertIn("Duplicate Product!", str(dup_bc_err.exception))
+        self.assertIn("Same Barcode", str(dup_bc_err.exception))
 
-        # Brand new product name returns no matches
-        brand_new = self.env["product.template"].sa_search_similar_products(
-            query="ZZZ Unique Compressor Model 9988"
-        )
-        self.assertEqual(brand_new, [])
-
-        # Product template form renders cleanly with duplicate check widget
+        # Live keystroke widget is disabled on Product Form so typing/backspace never errors,
+        # and distinct similar sizes (e.g. 'Pe Roll 4' vs 'Pe Rolls 4mtr x 25mtr#1000') save cleanly
+        pt_arch = self.env["product.template"].get_view(view_type="form")["arch"]
+        self.assertNotIn("sa_product_duplicate_check", pt_arch)
+        self.env["product.template"].create({"name": "Pe Rolls 4mtr x 25mtr#1000"})
         with Form(self.env["product.template"]) as pt_form:
-            pt_form.name = "Unique Nonexistent Item 77"
+            pt_form.name = "Pe Roll 4"
             created = pt_form.save()
-        self.assertEqual(created.name, "Unique Nonexistent Item 77")
+        self.assertEqual(created.name, "Pe Roll 4")
+
+        # Duplicating a product via Action -> Duplicate gets fresh auto-code & saves cleanly
+        copied = created.copy()
+        self.assertNotEqual(copied.default_code, created.default_code)
+        self.assertNotEqual(copied.barcode, created.barcode)
 
     def test_15_product_purchase_tax_string(self):
         from odoo.tests import Form

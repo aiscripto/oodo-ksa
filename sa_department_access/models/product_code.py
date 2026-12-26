@@ -1,6 +1,7 @@
 import re
 
 from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 from odoo.tools import format_amount
 
 
@@ -56,6 +57,69 @@ def _resolve_auto_barcode(env, preferred_code=False):
     if preferred_code and not prod_model.search_count([("barcode", "=", preferred_code)], limit=1):
         return preferred_code
     return _next_available_product_code(env)
+
+
+def _find_duplicate_products(env, name=False, default_code=False, barcode=False, exclude_tmpl_ids=()):
+    """Return list of (tmpl, reasons) matching exact normalized name, code, or barcode."""
+    tmpl_model = env["product.template"].sudo().with_context(active_test=False)
+    prod_model = env["product.product"].sudo().with_context(active_test=False)
+    excl = list(exclude_tmpl_ids or ())
+    conflicts = {}
+
+    def _add(tmpl, reason):
+        if not tmpl or tmpl.id in excl:
+            return
+        entry = conflicts.setdefault(tmpl.id, [tmpl, []])
+        if reason not in entry[1]:
+            entry[1].append(reason)
+
+    norm_name = _normalize_product_text(name)
+    if norm_name:
+        tokens = [t for t in norm_name.split() if len(t) >= 2]
+        domain = [("id", "not in", excl)] if excl else []
+        if tokens:
+            ascii_tokens = [t for t in tokens if t.isascii()]
+            if ascii_tokens:
+                longest = max(ascii_tokens, key=len)
+                domain = domain + [("name", "ilike", longest)]
+        for cand in tmpl_model.search(domain):
+            if _normalize_product_text(cand.name) == norm_name:
+                _add(cand, _("Same Name"))
+
+    raw_code = (default_code or "").strip()
+    if raw_code:
+        for t in tmpl_model.search([("default_code", "=ilike", raw_code), ("id", "not in", excl)]):
+            _add(t, _("Same Product Code"))
+        for p in prod_model.search([("default_code", "=ilike", raw_code), ("product_tmpl_id", "not in", excl)]):
+            _add(p.product_tmpl_id, _("Same Product Code"))
+
+    raw_bc = (barcode or "").strip()
+    if raw_bc:
+        for p in prod_model.search([("barcode", "=", raw_bc), ("product_tmpl_id", "not in", excl)]):
+            _add(p.product_tmpl_id, _("Same Barcode"))
+
+    return list(conflicts.values())
+
+
+def _format_duplicate_product_error(env, label, matches):
+    lines = []
+    for tmpl, reasons in matches[:8]:
+        code_part = f"[{tmpl.default_code}] " if tmpl.default_code else ""
+        uom_name = tmpl.uom_id.name if tmpl.uom_id else ""
+        arch_tag = _(" [Archived]") if not tmpl.active else ""
+        reason_str = ", ".join(reasons)
+        lines.append(
+            f"- {code_part}{tmpl.name}{arch_tag} ({reason_str}) | "
+            f"Unit: {uom_name or '-'} | On Hand: {tmpl.qty_available or 0.0:.2f} | "
+            f"Cost: {tmpl.standard_price or 0.0:.2f} | Price: {tmpl.list_price or 0.0:.2f}"
+        )
+    return _(
+        "Duplicate Product!\n\n"
+        "Cannot save '%(item)s' because an existing item matches:\n%(matches)s\n\n"
+        "Please open the existing item or enter a unique Name, Product Code, or Barcode.",
+        item=label or "",
+        matches="\n".join(lines),
+    )
 
 
 class ProductTemplate(models.Model):
@@ -207,6 +271,25 @@ class ProductTemplate(models.Model):
             })
         return results
 
+    @api.constrains("name", "default_code", "barcode")
+    def _check_duplicate_product(self):
+        for tmpl in self:
+            matches = _find_duplicate_products(
+                self.env,
+                name=tmpl.name,
+                default_code=tmpl.default_code,
+                barcode=tmpl.barcode,
+                exclude_tmpl_ids=[tmpl.id],
+            )
+            if matches:
+                raise ValidationError(_format_duplicate_product_error(self.env, tmpl.name, matches))
+
+    def copy(self, default=None):
+        default = dict(default or {})
+        default.setdefault("default_code", False)
+        default.setdefault("barcode", False)
+        return super().copy(default=default)
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -238,6 +321,26 @@ class ProductProduct(models.Model):
                 currency=record.cost_currency_id or record.currency_id,
                 product=record,
             )
+
+    @api.constrains("default_code", "barcode")
+    def _check_duplicate_variant_code(self):
+        for prod in self:
+            matches = _find_duplicate_products(
+                self.env,
+                default_code=prod.default_code,
+                barcode=prod.barcode,
+                exclude_tmpl_ids=[prod.product_tmpl_id.id] if prod.product_tmpl_id else [],
+            )
+            if matches:
+                raise ValidationError(
+                    _format_duplicate_product_error(self.env, prod.display_name or prod.name, matches)
+                )
+
+    def copy(self, default=None):
+        default = dict(default or {})
+        default.setdefault("default_code", False)
+        default.setdefault("barcode", False)
+        return super().copy(default=default)
 
     @api.model_create_multi
     def create(self, vals_list):
