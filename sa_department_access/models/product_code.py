@@ -304,6 +304,16 @@ class ProductTemplate(models.Model):
                     bc = _resolve_auto_barcode(self.env, vals.get("default_code"))
                     if bc:
                         vals["barcode"] = bc
+            matches = _find_duplicate_products(
+                self.env,
+                name=vals.get("name"),
+                default_code=vals.get("default_code"),
+                barcode=vals.get("barcode"),
+            )
+            if matches:
+                raise ValidationError(
+                    _format_duplicate_product_error(self.env, vals.get("name") or vals.get("default_code"), matches)
+                )
         return super().create(vals_list)
 
 
@@ -363,4 +373,19 @@ class ProductProduct(models.Model):
                     bc = _resolve_auto_barcode(self.env, vals.get("default_code"))
                     if bc:
                         vals["barcode"] = bc
+            tmpl_id = vals.get("product_tmpl_id")
+            excl_ids = [tmpl_id] if tmpl_id else []
+            matches = _find_duplicate_products(
+                self.env,
+                name=vals.get("name"),
+                default_code=vals.get("default_code"),
+                barcode=vals.get("barcode"),
+                exclude_tmpl_ids=excl_ids,
+            )
+            if matches:
+                raise ValidationError(
+                    _format_duplicate_product_error(
+                        self.env, vals.get("name") or vals.get("default_code") or vals.get("barcode"), matches
+                    )
+                )
         return super().create(vals_list)
