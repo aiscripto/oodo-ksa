@@ -13,12 +13,15 @@
         </field>
     </record>
 
-    <!-- 2. Customer / Vendor columns on Contacts List -->
+    <!-- 2. Customer / Vendor columns & visible VAT on Contacts List -->
     <record id="view_partner_tree_role_bits" model="ir.ui.view">
         <field name="name">res.partner.list.role.bits</field>
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="base.view_partner_tree"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='vat']" position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
             <xpath expr="//field[@name='vat']" position="after">
                 <field name="is_customer" string="Customer" widget="boolean_toggle" optional="show"/>
                 <field name="is_vendor" string="Vendor" widget="boolean_toggle" optional="show"/>
@@ -26,17 +29,47 @@
         </field>
     </record>
 
-    <!-- 3. Quick Filters in Contacts Search -->
+    <!-- 2b. Show VAT on Contacts / Customers / Vendors Kanban cards -->
+    <record id="view_partner_kanban_vat" model="ir.ui.view">
+        <field name="name">res.partner.kanban.vat</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.res_partner_kanban_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban/field[@name='active']" position="after">
+                <field name="vat"/>
+            </xpath>
+            <xpath expr="//field[@name='email']" position="after">
+                <div t-if="record.vat.raw_value" class="text-truncate text-muted small">
+                    <span>VAT: </span>
+                    <field name="vat"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 3. Quick Filters & VAT Search in Contacts Search -->
     <record id="view_res_partner_filter_role_bits" model="ir.ui.view">
         <field name="name">res.partner.search.role.bits</field>
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="base.view_res_partner_filter"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="attributes">
+                <attribute name="filter_domain">['|', ('display_name', 'ilike', self), ('vat', 'ilike', self)]</attribute>
+            </xpath>
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="vat" string="VAT Number" filter_domain="[('vat', 'ilike', self)]"/>
+            </xpath>
             <xpath expr="//filter[@name='inactive']" position="before">
                 <filter string="Customers" name="sa_is_customer" domain="[('is_customer', '=', True)]"/>
                 <filter string="Vendors" name="sa_is_vendor" domain="[('is_vendor', '=', True)]"/>
                 <filter string="Both (Customer &amp; Vendor)" name="sa_both_roles" domain="[('is_customer', '=', True), ('is_vendor', '=', True)]"/>
                 <separator/>
+                <filter string="Has VAT" name="sa_has_vat" domain="[('vat', '!=', False)]"/>
+                <filter string="Missing VAT" name="sa_missing_vat" domain="[('vat', '=', False)]"/>
+                <separator/>
+            </xpath>
+            <xpath expr="//group[@name='group_by']" position="inside">
+                <filter name="group_vat" string="VAT Number" domain="[]" context="{'group_by': 'vat'}"/>
             </xpath>
         </field>
     </record>

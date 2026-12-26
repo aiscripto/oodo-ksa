@@ -1210,3 +1210,77 @@ class TestLastPurchaseRate(TransactionCase):
             pt_svc.type = "service"
             saved_svc = pt_svc.save()
         self.assertFalse(saved_svc.is_storable)
+
+    def test_19_partner_vat_kanban_filter_and_duplicate_check(self):
+        from lxml import etree
+        from odoo.exceptions import ValidationError
+
+        Partner = self.env["res.partner"]
+        sa_country = self.env.ref("base.sa")
+
+        # 1. Kanban, List, and Search views expose VAT cleanly
+        kanban_arch = Partner.get_view(view_type="kanban")["arch"]
+        self.assertIn('name="vat"', kanban_arch)
+        list_doc = etree.fromstring(Partner.get_view(view_type="list")["arch"])
+        vat_col = list_doc.xpath("//field[@name='vat']")[0]
+        self.assertEqual(vat_col.get("optional"), "show")
+        search_arch = Partner.get_view(view_type="search")["arch"]
+        self.assertIn('name="vat"', search_arch)
+        self.assertIn('name="sa_has_vat"', search_arch)
+        self.assertIn('name="sa_missing_vat"', search_arch)
+        self.assertIn('name="group_vat"', search_arch)
+
+        # 2. Create original company with valid Saudi VAT -> searchable by VAT
+        comp = Partner.create({
+            "name": "Existing VAT Holder Trading Co",
+            "is_company": True,
+            "is_vendor": True,
+            "country_id": sa_country.id,
+            "vat": "301122334400003",
+        })
+        self.assertIn(comp, Partner.search([("vat", "ilike", "3011223344")]))
+
+        # 3. Sub-contact under the same parent company is allowed cleanly
+        child = Partner.create({
+            "name": "Branch Contact Under Same Company",
+            "is_company": False,
+            "parent_id": comp.id,
+            "country_id": sa_country.id,
+            "vat": "301122334400003",
+        })
+        self.assertEqual(child.commercial_partner_id, comp)
+
+        # 4. Separate company/individual with duplicate VAT fails naming existing holder
+        with self.assertRaises(ValidationError) as err_ctx:
+            Partner.create({
+                "name": "Duplicate VAT Stranger Co",
+                "is_company": True,
+                "is_customer": True,
+                "country_id": sa_country.id,
+                "vat": "301122334400003",
+            })
+        self.assertIn("Existing VAT Holder Trading Co", str(err_ctx.exception))
+        self.assertIn("Vendor", str(err_ctx.exception))
+
+        # 5. Live onchange warning also identifies existing VAT holder (even with spaces)
+        probe = Partner.new({
+            "name": "Onchange Duplicate Check",
+            "is_company": True,
+            "country_id": sa_country.id,
+            "vat": "3011 2233 4400 003",
+        })
+        warn = probe._onchange_vat_duplicate_warning()
+        self.assertTrue(warn and "warning" in warn)
+        self.assertIn("Existing VAT Holder Trading Co", warn["warning"]["message"])
+
+        # 6. Archived holder is still flagged clearly
+        comp.active = False
+        with self.assertRaises(ValidationError) as arch_ctx:
+            Partner.create({
+                "name": "Conflict Against Archived VAT",
+                "is_company": False,
+                "country_id": sa_country.id,
+                "vat": "301122334400003",
+            })
+        self.assertIn("Existing VAT Holder Trading Co", str(arch_ctx.exception))
+        self.assertIn("Archived", str(arch_ctx.exception))
