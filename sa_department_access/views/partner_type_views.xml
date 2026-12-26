@@ -106,11 +106,11 @@
         <field name="model">account.payment</field>
         <field name="inherit_id" ref="account.view_account_payment_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='partner_id'][@string='Customer']" position="attributes">
+            <xpath expr="//group[@name='group1']/field[@name='partner_id'][1]" position="attributes">
                 <attribute name="domain">[('commercial_partner_id.is_customer', '=', True), '|', ('parent_id', '=', False), ('is_company', '=', True)]</attribute>
                 <attribute name="context">{'res_partner_search_mode': 'customer', 'default_is_company': True, 'default_is_customer': True, 'default_customer_rank': 1}</attribute>
             </xpath>
-            <xpath expr="//field[@name='partner_id'][@string='Vendor']" position="attributes">
+            <xpath expr="//group[@name='group1']/field[@name='partner_id'][2]" position="attributes">
                 <attribute name="domain">[('commercial_partner_id.is_vendor', '=', True), '|', ('parent_id', '=', False), ('is_company', '=', True)]</attribute>
                 <attribute name="context">{'res_partner_search_mode': 'supplier', 'default_is_company': True, 'default_is_vendor': True, 'default_supplier_rank': 1}</attribute>
             </xpath>
