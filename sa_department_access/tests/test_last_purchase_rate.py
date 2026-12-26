@@ -1291,3 +1291,90 @@ class TestLastPurchaseRate(TransactionCase):
             })
         self.assertIn("Existing VAT Holder Trading Co", str(arch_ctx.exception))
         self.assertIn("Archived", str(arch_ctx.exception))
+
+    def test_20_whatsapp_send_wizard(self):
+        from odoo.exceptions import UserError
+        from odoo.tests import Form
+        from odoo.addons.sa_department_access.models.whatsapp_send import _format_whatsapp_phone
+
+        # 1. Saudi & international phone number normalization
+        self.assertEqual(_format_whatsapp_phone("050 123 4567"), "966501234567")
+        self.assertEqual(_format_whatsapp_phone("501234567"), "966501234567")
+        self.assertEqual(_format_whatsapp_phone("+966 50-123-4567"), "966501234567")
+        self.assertEqual(_format_whatsapp_phone("00966501234567"), "966501234567")
+        self.assertEqual(_format_whatsapp_phone("0126484990"), "966126484990")
+        self.assertEqual(_format_whatsapp_phone("+971 50 999 8888", country_code="AE"), "971509998888")
+        self.assertEqual(_format_whatsapp_phone("123"), "")
+
+        Partner = self.env["res.partner"]
+        cust = Partner.create({
+            "name": "WhatsApp Customer",
+            "is_customer": True,
+            "mobile": "0551112233",
+            "country_id": self.env.ref("base.sa").id,
+        })
+        vend = Partner.create({
+            "name": "WhatsApp Vendor",
+            "is_vendor": True,
+            "phone": "+966 50 777 8899",
+            "country_id": self.env.ref("base.sa").id,
+        })
+
+        # 2. Quotation / Sale Order WhatsApp wizard -> URL & Chatter log & PDF download
+        so = self.env["sale.order"].create({
+            "partner_id": cust.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 2.0, "price_unit": 25.0, "tax_id": [(5, 0, 0)]})],
+        })
+        act = so.action_send_whatsapp()
+        self.assertEqual(act["res_model"], "sa.whatsapp.wizard")
+        ctx = act["context"]
+        self.assertEqual(ctx["default_mobile"], "+966551112233")
+        self.assertIn(so.name, ctx["default_message"])
+        self.assertIn("access_token=", ctx["default_message"])
+        self.assertTrue(ctx["default_can_download_pdf"])
+
+        wiz = self.env["sa.whatsapp.wizard"].with_context(**ctx).create({})
+        url_act = wiz.action_send_whatsapp()
+        self.assertEqual(url_act["type"], "ir.actions.act_url")
+        self.assertTrue(url_act["url"].startswith("https://wa.me/966551112233?text="))
+        self.assertTrue(any("WhatsApp message opened" in (m.body or "") for m in so.message_ids))
+        pdf_act = wiz.action_download_pdf()
+        self.assertEqual(pdf_act["type"], "ir.actions.report")
+
+        # 3. Purchase Order / Invoice / Delivery / Partner WhatsApp actions & invalid phone validation
+        po = self.env["purchase.order"].create({
+            "partner_id": vend.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_qty": 1.0, "price_unit": 10.0})],
+        })
+        po_act = po.action_send_whatsapp()
+        self.assertEqual(po_act["context"]["default_mobile"], "+966507778899")
+        self.assertIn(po.name, po_act["context"]["default_message"])
+
+        so.action_confirm()
+        inv = so._create_invoices()
+        inv_act = inv.action_send_whatsapp()
+        self.assertIn("Tax Invoice", inv_act["context"]["default_message"])
+
+        picking = so.picking_ids[:1]
+        pick_act = picking.action_send_whatsapp()
+        self.assertIn(picking.name, pick_act["context"]["default_message"])
+
+        partner_act = cust.action_send_whatsapp()
+        self.assertEqual(partner_act["context"]["default_mobile"], "+966551112233")
+        self.assertFalse(partner_act["context"]["default_can_download_pdf"])
+
+        bad_wiz = self.env["sa.whatsapp.wizard"].create({"mobile": "12", "message": "Hi"})
+        with self.assertRaises(UserError):
+            bad_wiz.action_send_whatsapp()
+
+        # 4. Verify all modified forms & wizard form compile cleanly
+        with Form(wiz) as _w:
+            pass
+        with Form(self.env["sale.order"]) as _s:
+            pass
+        with Form(self.env["purchase.order"]) as _p:
+            pass
+        with Form(self.env["account.move"].with_context(default_move_type="out_invoice")) as _m:
+            pass
+        with Form(self.env["res.partner"]) as _c:
+            pass

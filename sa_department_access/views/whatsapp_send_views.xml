@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. WhatsApp Compose Popup Wizard -->
+    <record id="view_sa_whatsapp_wizard_form" model="ir.ui.view">
+        <field name="name">sa.whatsapp.wizard.form</field>
+        <field name="model">sa.whatsapp.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Send via WhatsApp">
+                <sheet>
+                    <field name="res_model" invisible="1"/>
+                    <field name="res_id" invisible="1"/>
+                    <field name="can_download_pdf" invisible="1"/>
+                    <group>
+                        <field name="partner_id" readonly="1" invisible="not partner_id"/>
+                        <field name="mobile" placeholder="+966 5X XXX XXXX"/>
+                    </group>
+                    <group>
+                        <field name="message" nolabel="1" colspan="2" placeholder="Enter WhatsApp message..."/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_send_whatsapp"
+                            type="object"
+                            string="Open WhatsApp"
+                            icon="fa-whatsapp"
+                            class="btn-success"/>
+                    <button name="action_download_pdf"
+                            type="object"
+                            string="Download PDF"
+                            icon="fa-file-pdf-o"
+                            class="btn-secondary"
+                            invisible="not can_download_pdf"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- 2. Quotations & Sales Orders: WhatsApp header button -->
+    <record id="view_order_form_whatsapp" model="ir.ui.view">
+        <field name="name">sale.order.form.whatsapp</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_send_whatsapp"
+                        type="object"
+                        string="WhatsApp"
+                        icon="fa-whatsapp"
+                        class="btn-success"
+                        invisible="state == 'cancel'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 3. Invoices, Bills & Credit Notes: WhatsApp header button -->
+    <record id="view_move_form_whatsapp" model="ir.ui.view">
+        <field name="name">account.move.form.whatsapp</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_send_whatsapp"
+                        type="object"
+                        string="WhatsApp"
+                        icon="fa-whatsapp"
+                        class="btn-success"
+                        invisible="state == 'cancel' or move_type == 'entry'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 4. Purchase Orders & RFQs: WhatsApp header button -->
+    <record id="view_purchase_order_form_whatsapp" model="ir.ui.view">
+        <field name="name">purchase.order.form.whatsapp</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_send_whatsapp"
+                        type="object"
+                        string="WhatsApp"
+                        icon="fa-whatsapp"
+                        class="btn-success"
+                        invisible="state == 'cancel'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 5. Delivery Slips & Transfers: WhatsApp header button -->
+    <record id="view_picking_form_whatsapp" model="ir.ui.view">
+        <field name="name">stock.picking.form.whatsapp</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_send_whatsapp"
+                        type="object"
+                        string="WhatsApp"
+                        icon="fa-whatsapp"
+                        class="btn-success"
+                        invisible="not partner_id or state == 'cancel'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 6. Contacts / Customers / Vendors: WhatsApp smart button -->
+    <record id="view_partner_form_whatsapp" model="ir.ui.view">
+        <field name="name">res.partner.form.whatsapp</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_send_whatsapp"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-whatsapp"
+                        string="WhatsApp"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
