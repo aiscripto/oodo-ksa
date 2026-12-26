@@ -140,7 +140,14 @@ export class SaProductDuplicateCheck extends Component {
                 if (seq !== this._requestSeq) {
                     return;
                 }
-                this.state.matches = results || [];
+                const raw = results || [];
+                const exactOrCode = raw.filter(
+                    (m) => m.match_type === "exact" || m.match_type === "code"
+                );
+                // Show exact/code duplicates when present; otherwise show strong matches only
+                this.state.matches = exactOrCode.length
+                    ? exactOrCode
+                    : raw.filter((m) => m.match_type === "high");
                 this.state.searched = true;
                 this.state.collapsed = false;
             } catch {
