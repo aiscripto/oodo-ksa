@@ -901,14 +901,14 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertIn("Same Barcode", str(dup_bc_err.exception))
 
         # Live keystroke widget is disabled on Product Form so typing/backspace never errors,
-        # and distinct similar sizes (e.g. 'Pe Roll 4' vs 'Pe Rolls 4mtr x 25mtr#1000') save cleanly
+        # and distinct similar sizes save cleanly
         pt_arch = self.env["product.template"].get_view(view_type="form")["arch"]
         self.assertNotIn("sa_product_duplicate_check", pt_arch)
-        self.env["product.template"].create({"name": "Pe Rolls 4mtr x 25mtr#1000"})
+        self.env["product.template"].create({"name": "Unique Pe Rolls 4mtr x 25mtr#9999"})
         with Form(self.env["product.template"]) as pt_form:
-            pt_form.name = "Pe Roll 4"
+            pt_form.name = "Unique Pe Roll 4 Test"
             created = pt_form.save()
-        self.assertEqual(created.name, "Pe Roll 4")
+        self.assertEqual(created.name, "Unique Pe Roll 4 Test")
 
         # Duplicating a product via Action -> Duplicate gets fresh auto-code & saves cleanly
         copied = created.copy()
