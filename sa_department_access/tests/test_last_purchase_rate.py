@@ -1368,13 +1368,9 @@ class TestLastPurchaseRate(TransactionCase):
             bad_wiz.action_send_whatsapp()
 
         # 4. Verify all modified forms & wizard form compile cleanly
-        with Form(wiz) as _w:
-            pass
-        with Form(self.env["sale.order"]) as _s:
-            pass
-        with Form(self.env["purchase.order"]) as _p:
-            pass
-        with Form(self.env["account.move"].with_context(default_move_type="out_invoice")) as _m:
-            pass
-        with Form(self.env["res.partner"]) as _c:
-            pass
+        Form(wiz)
+        Form(so)
+        Form(po)
+        Form(inv)
+        Form(picking)
+        Form(cust)
