@@ -31,17 +31,17 @@
                         <i t-attf-class="fa {{hasHardDuplicate ? 'fa-exclamation-circle' : 'fa-exclamation-triangle'}} sa_prod_dup_icon"
                            aria-hidden="true"/>
                         <span t-if="hasHardDuplicate">
-                            <strong>Possible Duplicate Found</strong> (<t t-esc="state.matches.length"/> match<t t-if="state.matches.length !== 1">es</t>) — Click an item below to open it instead.
+                            <strong>Possible Duplicate Found</strong> (<span t-esc="state.matches.length"/> <span t-if="state.matches.length === 1">match</span><span t-else="">matches</span>) — Click an item below to open it instead.
                         </span>
                         <span t-else="">
-                            <strong><t t-esc="state.matches.length"/> Similar Product<t t-if="state.matches.length !== 1">s</t> Found</strong> — Verify before saving so you don't create a duplicate.
+                            <strong><span t-esc="state.matches.length"/> Similar <span t-if="state.matches.length === 1">Product</span><span t-else="">Products</span> Found</strong> — Verify before saving so you don't create a duplicate.
                         </span>
                     </div>
                     <button type="button"
                             class="sa_prod_dup_toggle"
                             t-on-click="toggleCollapse">
-                        <t t-if="state.collapsed">Show (<t t-esc="state.matches.length"/>)</t>
-                        <t t-else="">Hide</t>
+                        <span t-if="state.collapsed">Show (<span t-esc="state.matches.length"/>)</span>
+                        <span t-else="">Hide</span>
                     </button>
                 </div>
 

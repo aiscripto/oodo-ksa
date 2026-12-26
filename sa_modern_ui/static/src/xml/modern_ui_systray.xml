@@ -24,8 +24,8 @@
                     t-on-click="toggleChatter">
                 <i t-attf-class="fa {{state.chatterCollapsed ? 'fa-columns' : 'fa-compress'}}" aria-hidden="true"/>
                 <span class="sa_chatter_label">
-                    <t t-if="state.chatterCollapsed">Show Chatter</t>
-                    <t t-else="">Wide View</t>
+                    <span t-if="state.chatterCollapsed">Show Chatter</span>
+                    <span t-else="">Wide View</span>
                 </span>
             </button>
 

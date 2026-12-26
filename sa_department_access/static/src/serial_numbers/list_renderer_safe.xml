@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!--
+        Wrap formatted readonly cell text in <span> so external DOM wrappers
+        (such as browser auto-translate <font> tags) never reparent the text
+        node away from <td> and trigger OWL VMulti.patch NotFoundError on click.
+    -->
+    <t t-inherit="web.ListRenderer.RecordRow" t-inherit-mode="extension">
+        <xpath expr="//t[@t-if='canUseFormatter(column, record)']" position="replace">
+            <span t-if="canUseFormatter(column, record)" class="o_sa_cell_val" t-out="getFormattedValue(column, record)"/>
+        </xpath>
+    </t>
+
+    <t t-inherit="sale.ListRenderer.RecordRow" t-inherit-mode="extension">
+        <xpath expr="//t[@t-if='canUseFormatter(column, record)']" position="replace">
+            <span t-if="canUseFormatter(column, record)" class="o_sa_cell_val" t-out="getFormattedValue(column, record)"/>
+        </xpath>
+    </t>
+
+    <t t-inherit="stock.MovesListRenderer.RecordRow" t-inherit-mode="extension">
+        <xpath expr="//t[@t-if='canUseFormatter(column, record)']" position="replace">
+            <span t-if="canUseFormatter(column, record)" class="o_sa_cell_val" t-out="getFormattedValue(column, record)"/>
+        </xpath>
+    </t>
+</templates>
