@@ -3,11 +3,12 @@
 
     <t t-name="sa_modern_ui.SystrayControls">
         <div class="sa_systray_controls" t-ref="systrayRoot">
-            <span t-if="state.isStaging"
-                  class="sa_env_pill"
-                  title="Staging Environment — Test database (FayyadERP-STG)">
+            <span class="sa_env_pill"
+                  t-att-class="state.isStaging ? 'is-staging' : 'is-production'"
+                  t-att-title="state.isStaging ? ('Staging Environment — Test database (' + (state.dbLabel || 'Staging') + ')') : ('Production Environment — Live database (' + (state.dbLabel || 'Production') + ')')">
                 <span class="sa_env_dot" aria-hidden="true"/>
-                <span>Staging</span>
+                <span t-if="state.isStaging">Staging</span>
+                <span t-else="">Production</span>
             </span>
 
             <span t-if="state.branchLabel"

@@ -205,6 +205,16 @@ textarea,
         border-radius: 50%;
         background: #d97706;
     }
+
+    &.is-production {
+        background: #ecfdf5;
+        color: #065f46;
+        border-color: #10b981;
+
+        .sa_env_dot {
+            background: #059669;
+        }
+    }
 }
 
 .sa_branch_pill {

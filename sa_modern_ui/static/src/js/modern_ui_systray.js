@@ -81,8 +81,13 @@ export class SaModernUiSystray extends Component {
     setup() {
         this.orm = useService("orm");
         this.rootRef = useRef("systrayRoot");
+        const initialDb = session.db || "";
+        const initialHost = typeof window !== "undefined" ? (window.location.hostname || "").toLowerCase() : "";
+        const initialStaging = initialDb.toLowerCase().includes("stg") || initialHost.startsWith("stg.");
+
         this.state = useState({
-            isStaging: false,
+            isStaging: initialStaging,
+            dbLabel: initialDb,
             branchLabel: "",
             chatterCollapsed: browser.localStorage.getItem(CHATTER_STORAGE_KEY) === "1",
             themeId: resolveInitialTheme(),
@@ -90,8 +95,10 @@ export class SaModernUiSystray extends Component {
         });
 
         onWillStart(async () => {
-            const dbName = (session.db || "").toLowerCase();
+            const rawDb = session.db || "";
+            const dbName = rawDb.toLowerCase();
             const host = (window.location.hostname || "").toLowerCase();
+            this.state.dbLabel = rawDb;
             this.state.isStaging = dbName.includes("stg") || host.startsWith("stg.");
 
             if (user.userId) {
