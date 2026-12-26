@@ -1032,6 +1032,33 @@ class TestLastPurchaseRate(TransactionCase):
         rank_cust = Partner.create({"name": "Rank Only Customer", "customer_rank": 1})
         self.assertTrue(rank_cust.is_customer)
 
+        # Payments & Product Supplierinfo partner_id domains and Form checks
+        from odoo.tools.safe_eval import safe_eval
+        pay_dom_expr = self.env["account.payment"]._fields["partner_id"].domain
+        cust_pay_partners = Partner.search(safe_eval(pay_dom_expr, {"partner_type": "customer"}))
+        vend_pay_partners = Partner.search(safe_eval(pay_dom_expr, {"partner_type": "supplier"}))
+        self.assertIn(cust, cust_pay_partners)
+        self.assertNotIn(vend, cust_pay_partners)
+        self.assertIn(vend, vend_pay_partners)
+        self.assertNotIn(cust, vend_pay_partners)
+        with Form(self.env["account.payment"].with_context(default_partner_type="supplier")) as pay_v:
+            pay_v.partner_id = vend
+            self.assertEqual(pay_v.partner_id, vend)
+        with Form(self.env["account.payment"].with_context(default_partner_type="customer")) as pay_c:
+            pay_c.partner_id = cust
+            self.assertEqual(pay_c.partner_id, cust)
+
+        self.assertEqual(
+            self.env["product.supplierinfo"]._fields["partner_id"].domain,
+            "[('commercial_partner_id.is_vendor', '=', True)]",
+        )
+        si_partners = Partner.search([("commercial_partner_id.is_vendor", "=", True)])
+        self.assertIn(vend, si_partners)
+        self.assertNotIn(cust, si_partners)
+        with Form(self.env["product.supplierinfo"]) as si_form:
+            si_form.partner_id = vend
+            self.assertEqual(si_form.partner_id, vend)
+
     def test_17_row_sr_no_and_product_serial_numbers(self):
         from odoo.tests import Form
 

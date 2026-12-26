@@ -85,3 +85,19 @@ class PurchaseOrderPartnerFilter(models.Model):
     partner_id = fields.Many2one(
         domain="[('commercial_partner_id.is_vendor', '=', True)]",
     )
+
+
+class AccountPaymentPartnerFilter(models.Model):
+    _inherit = "account.payment"
+
+    partner_id = fields.Many2one(
+        domain="[('commercial_partner_id.is_customer', '=?', True if partner_type == 'customer' else None), ('commercial_partner_id.is_vendor', '=?', True if partner_type == 'supplier' else None), '|', ('parent_id', '=', False), ('is_company', '=', True)]",
+    )
+
+
+class ProductSupplierInfoPartnerFilter(models.Model):
+    _inherit = "product.supplierinfo"
+
+    partner_id = fields.Many2one(
+        domain="[('commercial_partner_id.is_vendor', '=', True)]",
+    )
