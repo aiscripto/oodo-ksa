@@ -958,18 +958,12 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertGreater(cust.customer_rank, 0)
 
         # View domain checks across Sales, Purchase, and Account Move
-        from odoo.tools.safe_eval import safe_eval
         so_view = self.env["sale.order"].get_view(view_type="form")["arch"]
         self.assertIn("commercial_partner_id.is_customer", so_view)
-        self.assertIn("commercial_partner_id.is_vendor", so_view)
-        so_dom_expr = self.env["sale.order"]._fields["partner_id"].domain
-        draft_partners = Partner.search(safe_eval(so_dom_expr, {"state": "draft"}))
-        sale_partners = Partner.search(safe_eval(so_dom_expr, {"state": "sale"}))
-        self.assertIn(cust, draft_partners)
-        self.assertIn(vend, draft_partners)
-        self.assertIn(cust, sale_partners)
-        self.assertNotIn(vend, sale_partners)
-        self.assertNotIn(plain, draft_partners)
+        self.assertEqual(
+            self.env["sale.order"]._fields["partner_id"].domain,
+            "[('commercial_partner_id.is_customer', '=', True)]",
+        )
         po_view = self.env["purchase.order"].get_view(view_type="form")["arch"]
         self.assertIn("commercial_partner_id.is_vendor", po_view)
         self.assertEqual(
@@ -985,12 +979,10 @@ class TestLastPurchaseRate(TransactionCase):
             "[('is_vendor', '=', True)]",
         )
 
-        # Verify Form loading works cleanly for SO (Customer + Vendor in Quotation), PO, Customer Invoice, and Vendor Bill
+        # Verify Form loading works cleanly for SO, PO, Customer Invoice, and Vendor Bill
         with Form(self.env["sale.order"]) as so_form:
             so_form.partner_id = cust
             self.assertEqual(so_form.partner_id, cust)
-            so_form.partner_id = vend
-            self.assertEqual(so_form.partner_id, vend)
         with Form(self.env["purchase.order"]) as po_form:
             po_form.partner_id = vend
             self.assertEqual(po_form.partner_id, vend)

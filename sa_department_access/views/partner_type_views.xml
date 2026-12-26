@@ -41,14 +41,14 @@
         </field>
     </record>
 
-    <!-- 4. Sales Quotations show Customers & Vendors; Confirmed Sales Orders show Customers only -->
+    <!-- 4. Sales Orders: Show ONLY Customers -->
     <record id="view_sale_order_form_customer_only" model="ir.ui.view">
         <field name="name">sale.order.form.customer.only</field>
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
             <xpath expr="//sheet//field[@name='partner_id']" position="attributes">
-                <attribute name="domain">['|', ('commercial_partner_id.is_customer', '=', True), '&amp;', ('commercial_partner_id.is_vendor', '=', True), ('id', '!=' if state in ('draft', 'sent') else '=', 0)]</attribute>
+                <attribute name="domain">[('commercial_partner_id.is_customer', '=', True)]</attribute>
                 <attribute name="context">{'res_partner_search_mode': 'customer', 'default_is_customer': True, 'default_customer_rank': 1, 'show_address': 1, 'show_vat': True}</attribute>
             </xpath>
         </field>
