@@ -1374,3 +1374,26 @@ class TestLastPurchaseRate(TransactionCase):
         Form(inv)
         Form(picking)
         Form(cust)
+
+    def test_21_systray_language_selector(self):
+        # Verify internal user can read active languages and switch their own lang cleanly
+        u = self.env["res.users"].create({
+            "name": "Lang Switch Test User",
+            "login": "lang_switch_test@example.com",
+            "email": "lang_switch_test@example.com",
+            "group_ids": [(6, 0, [self.env.ref("base.group_user").id])],
+        }) if "group_ids" in self.env["res.users"]._fields else self.env["res.users"].create({
+            "name": "Lang Switch Test User",
+            "login": "lang_switch_test@example.com",
+            "email": "lang_switch_test@example.com",
+            "groups_id": [(6, 0, [self.env.ref("base.group_user").id])],
+        })
+        u_env = self.env(user=u)
+        langs = u_env["res.lang"].search_read([("active", "=", True)], ["code", "name", "direction"])
+        codes = {l["code"] for l in langs}
+        self.assertIn("en_US", codes)
+        if "ar_001" in codes:
+            u_env["res.users"].browse(u.id).write({"lang": "ar_001"})
+            self.assertEqual(u.lang, "ar_001")
+        u_env["res.users"].browse(u.id).write({"lang": "en_US"})
+        self.assertEqual(u.lang, "en_US")

@@ -236,6 +236,7 @@ textarea,
 }
 
 .sa_chatter_toggle_btn,
+.sa_lang_btn,
 .sa_theme_btn {
     display: inline-flex;
     align-items: center;
@@ -270,9 +271,40 @@ textarea,
     flex-shrink: 0;
 }
 
-/* Theme Picker Popover */
+/* Language & Theme Picker Popovers */
+.sa_lang_menu_wrap,
 .sa_theme_menu_wrap {
     position: relative;
+}
+
+.sa_lang_popover {
+    position: absolute;
+    top: calc(100% + 6px);
+    inset-inline-end: 0;
+    z-index: 1080;
+    width: 230px;
+    background: var(--sa-surface);
+    color: var(--sa-text);
+    border: 1px solid var(--sa-border);
+    border-radius: 12px;
+    box-shadow: 0 18px 42px rgba(2, 18, 20, 0.24);
+    padding: 10px;
+}
+
+.sa_lang_code_badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: var(--sa-accent-soft);
+    color: var(--sa-accent);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
 }
 
 .sa_theme_popover {

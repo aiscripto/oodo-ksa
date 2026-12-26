@@ -30,6 +30,49 @@
                 </span>
             </button>
 
+            <div class="sa_lang_menu_wrap">
+                <button type="button"
+                        class="sa_lang_btn"
+                        t-att-class="{ 'is-open': state.langMenuOpen }"
+                        t-att-disabled="state.langSwitching"
+                        title="Switch Language"
+                        aria-haspopup="true"
+                        t-att-aria-expanded="state.langMenuOpen ? 'true' : 'false'"
+                        t-on-click="toggleLangMenu">
+                    <i class="fa fa-globe" aria-hidden="true"/>
+                    <span t-esc="activeLangShort"/>
+                    <i class="fa fa-caret-down" aria-hidden="true"/>
+                </button>
+
+                <div t-if="state.langMenuOpen"
+                     class="sa_lang_popover"
+                     role="menu"
+                     aria-label="Language Selector">
+                    <div class="sa_theme_popover_header">
+                        <span>Language</span>
+                        <span class="text-muted fw-normal" t-esc="activeLangShort"/>
+                    </div>
+                    <div class="sa_theme_list">
+                        <t t-foreach="availableLangs" t-as="lang" t-key="lang.code">
+                            <button type="button"
+                                    class="sa_theme_option sa_lang_option"
+                                    t-att-class="{ 'is-active': state.currentLang === lang.code }"
+                                    role="menuitemradio"
+                                    t-att-aria-checked="state.currentLang === lang.code ? 'true' : 'false'"
+                                    t-on-click="() => this.selectLang(lang)">
+                                <span class="sa_lang_code_badge" t-esc="langShortCode(lang.code)"/>
+                                <div class="sa_theme_info">
+                                    <span class="sa_theme_name" t-esc="lang.name"/>
+                                </div>
+                                <i t-if="state.currentLang === lang.code"
+                                   class="fa fa-check sa_theme_check"
+                                   aria-hidden="true"/>
+                            </button>
+                        </t>
+                    </div>
+                </div>
+            </div>
+
             <div class="sa_theme_menu_wrap">
                 <button type="button"
                         class="sa_theme_btn"

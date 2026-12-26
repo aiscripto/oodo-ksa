@@ -84,6 +84,7 @@ export class SaModernUiSystray extends Component {
         const initialDb = session.db || "";
         const initialHost = typeof window !== "undefined" ? (window.location.hostname || "").toLowerCase() : "";
         const initialStaging = initialDb.toLowerCase().includes("stg") || initialHost.startsWith("stg.");
+        const initialLang = (user.context && user.context.lang) || "en_US";
 
         this.state = useState({
             isStaging: initialStaging,
@@ -92,6 +93,10 @@ export class SaModernUiSystray extends Component {
             chatterCollapsed: browser.localStorage.getItem(CHATTER_STORAGE_KEY) === "1",
             themeId: resolveInitialTheme(),
             themeMenuOpen: false,
+            langs: [],
+            currentLang: initialLang,
+            langMenuOpen: false,
+            langSwitching: false,
         });
 
         onWillStart(async () => {
@@ -101,13 +106,33 @@ export class SaModernUiSystray extends Component {
             this.state.dbLabel = rawDb;
             this.state.isStaging = dbName.includes("stg") || host.startsWith("stg.");
 
+            try {
+                const langs = await this.orm.searchRead(
+                    "res.lang",
+                    [["active", "=", true]],
+                    ["code", "name", "direction"],
+                    { order: "id asc" }
+                );
+                if (langs && langs.length) {
+                    this.state.langs = langs;
+                }
+            } catch {
+                this.state.langs = [
+                    { code: "en_US", name: "English (US)", direction: "ltr" },
+                    { code: "ar_001", name: "Arabic / الْعَرَبيّة", direction: "rtl" },
+                ];
+            }
+
             if (user.userId) {
                 try {
                     const [u] = await this.orm.read(
                         "res.users",
                         [user.userId],
-                        ["property_warehouse_id", "sa_department_id"]
+                        ["property_warehouse_id", "sa_department_id", "lang"]
                     );
+                    if (u?.lang) {
+                        this.state.currentLang = u.lang;
+                    }
                     if (u?.sa_department_id?.[1]) {
                         this.state.branchLabel = u.sa_department_id[1];
                     } else if (u?.property_warehouse_id?.[1]) {
@@ -120,8 +145,9 @@ export class SaModernUiSystray extends Component {
         });
 
         const handleShortcut = (ev) => {
-            if (ev.key === "Escape" && this.state.themeMenuOpen) {
+            if (ev.key === "Escape" && (this.state.themeMenuOpen || this.state.langMenuOpen)) {
                 this.state.themeMenuOpen = false;
+                this.state.langMenuOpen = false;
                 return;
             }
             if (ev.altKey && ev.key && ev.key.toLowerCase() === "c") {
@@ -132,11 +158,12 @@ export class SaModernUiSystray extends Component {
 
         const handleOutsideClick = (ev) => {
             if (
-                this.state.themeMenuOpen &&
+                (this.state.themeMenuOpen || this.state.langMenuOpen) &&
                 this.rootRef.el &&
                 !this.rootRef.el.contains(ev.target)
             ) {
                 this.state.themeMenuOpen = false;
+                this.state.langMenuOpen = false;
             }
         };
 
@@ -163,6 +190,24 @@ export class SaModernUiSystray extends Component {
         return SA_UI_THEMES.find((t) => t.id === this.state.themeId) || SA_UI_THEMES[0];
     }
 
+    get availableLangs() {
+        if (this.state.langs && this.state.langs.length) {
+            return this.state.langs;
+        }
+        return [
+            { code: "en_US", name: "English (US)", direction: "ltr" },
+            { code: "ar_001", name: "Arabic / الْعَرَبيّة", direction: "rtl" },
+        ];
+    }
+
+    get activeLangShort() {
+        return this.langShortCode(this.state.currentLang || "en_US");
+    }
+
+    langShortCode(code) {
+        return (code || "en").split("_")[0].toUpperCase();
+    }
+
     _applyTheme(themeId) {
         document.body.setAttribute("data-sa-theme", themeId);
     }
@@ -171,8 +216,40 @@ export class SaModernUiSystray extends Component {
         document.body.classList.toggle("sa-chatter-collapsed", Boolean(this.state.chatterCollapsed));
     }
 
+    toggleLangMenu() {
+        this.state.langMenuOpen = !this.state.langMenuOpen;
+        if (this.state.langMenuOpen) {
+            this.state.themeMenuOpen = false;
+        }
+    }
+
+    async selectLang(lang) {
+        if (!lang || this.state.langSwitching) {
+            return;
+        }
+        if (lang.code === this.state.currentLang) {
+            this.state.langMenuOpen = false;
+            return;
+        }
+        this.state.langSwitching = true;
+        this.state.langMenuOpen = false;
+        try {
+            if (user.userId) {
+                await this.orm.write("res.users", [user.userId], { lang: lang.code });
+            }
+            this.state.currentLang = lang.code;
+            browser.location.reload();
+        } catch (err) {
+            this.state.langSwitching = false;
+            throw err;
+        }
+    }
+
     toggleThemeMenu() {
         this.state.themeMenuOpen = !this.state.themeMenuOpen;
+        if (this.state.themeMenuOpen) {
+            this.state.langMenuOpen = false;
+        }
     }
 
     selectTheme(themeId) {
