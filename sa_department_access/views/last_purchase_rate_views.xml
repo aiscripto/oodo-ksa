@@ -42,9 +42,11 @@
                 <field name="line_tax_amount" string="Tax Amt" width="68px" optional="show"/>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_subtotal']" position="attributes">
-                <attribute name="width">84px</attribute>
+                <attribute name="column_invisible">True</attribute>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_total']" position="attributes">
+                <attribute name="column_invisible">False</attribute>
+                <attribute name="string">Amount</attribute>
                 <attribute name="width">84px</attribute>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//form//field[@name='price_unit']" position="after">
@@ -97,7 +99,10 @@
                 <field name="line_tax_amount" string="Tax Amt" width="68px" optional="show"/>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='price_subtotal']" position="attributes">
-                <attribute name="width">84px</attribute>
+                <attribute name="column_invisible">True</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='price_subtotal']" position="after">
+                <field name="price_total" string="Amount" width="84px"/>
             </xpath>
         </field>
     </record>
@@ -147,9 +152,11 @@
                 <attribute name="optional">hide</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='price_subtotal'][not(@optional)]" position="attributes">
-                <attribute name="width">84px</attribute>
+                <attribute name="column_invisible">True</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='price_total'][not(@optional)]" position="attributes">
+                <attribute name="column_invisible">False</attribute>
+                <attribute name="string">Amount</attribute>
                 <attribute name="width">84px</attribute>
             </xpath>
         </field>
@@ -242,12 +249,19 @@
         </xpath>
     </template>
 
-    <!-- Quotation / Sales Order PDF: Per-line Tax Amt and Total Amt (Incl. VAT) -->
+    <!-- Quotation / Sales Order PDF: Per-line Gross Amt, Tax Amt and Amount (Gross + Tax) -->
     <template id="report_saleorder_document_tax_total" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//th[@name='th_subtotal']/span" position="replace">
+            <span>Gross Amt</span>
+        </xpath>
         <xpath expr="//th[@name='th_subtotal']" position="after">
             <th name="th_tax_amount" class="text-end text-nowrap">Tax Amt</th>
-            <th name="th_total_amount" class="text-end text-nowrap">Total Amt</th>
+            <th name="th_total_amount" class="text-end text-nowrap">Amount</th>
         </xpath>
+        <xpath expr="//td[@name='td_subtotal']/span[1]" position="replace">
+            <span t-field="line.price_subtotal" t-options='{"widget": "monetary", "display_currency": doc.currency_id}'/>
+        </xpath>
+        <xpath expr="//td[@name='td_subtotal']/span[2]" position="replace"/>
         <xpath expr="//td[@name='td_subtotal']" position="after">
             <td t-if="not line.is_downpayment" name="td_tax_amount" class="text-end text-nowrap">
                 <span t-field="line.line_tax_amount" t-options='{"widget": "monetary", "display_currency": doc.currency_id}'/>
@@ -258,11 +272,14 @@
         </xpath>
     </template>
 
-    <!-- Purchase Order PDF: Per-line Tax Amt and Total Amt (Incl. VAT) -->
+    <!-- Purchase Order PDF: Per-line Gross Amt, Tax Amt and Amount (Gross + Tax) -->
     <template id="report_purchaseorder_document_tax_total" inherit_id="purchase.report_purchaseorder_document">
+        <xpath expr="//th[@name='th_subtotal']/strong" position="replace">
+            <strong>Gross Amt</strong>
+        </xpath>
         <xpath expr="//th[@name='th_subtotal']" position="after">
             <th name="th_tax_amount" class="text-end text-nowrap"><strong>Tax Amt</strong></th>
-            <th name="th_total_amount" class="text-end text-nowrap"><strong>Total Amt</strong></th>
+            <th name="th_total_amount" class="text-end text-nowrap"><strong>Amount</strong></th>
         </xpath>
         <xpath expr="//table[hasclass('o_main_table')]//tbody//td[span[@t-field='line.price_subtotal']]" position="after">
             <td name="td_tax_amount" class="text-end text-nowrap">
@@ -350,6 +367,9 @@
                 <attribute name="string">Tax Amt</attribute>
                 <attribute name="optional">show</attribute>
             </xpath>
+            <xpath expr="//field[@name='amount_total_in_currency_signed']" position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
         </field>
     </record>
 
@@ -413,6 +433,10 @@
         <field name="model">account.invoice.report</field>
         <field name="inherit_id" ref="account.account_invoice_report_view_tree"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='price_subtotal']" position="attributes">
+                <attribute name="string">Gross Amt</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
             <xpath expr="//field[@name='price_subtotal']" position="after">
                 <field name="tax_amount" optional="show" sum="Total"/>
             </xpath>

@@ -416,7 +416,7 @@ class TestLastPurchaseRate(TransactionCase):
             if col_inv != "True" and name in (
                 "product_id", "stock_in_hand", "product_qty", "product_uom",
                 "price_unit", "last_sale_rate", "line_cost", "last_purchase_rate",
-                "taxes_id", "price_subtotal",
+                "taxes_id", "price_total",
             )
         ]
         self.assertEqual(
@@ -424,7 +424,7 @@ class TestLastPurchaseRate(TransactionCase):
             [
                 "product_id", "stock_in_hand", "product_qty", "product_uom",
                 "price_unit", "last_sale_rate", "line_cost", "last_purchase_rate",
-                "taxes_id", "price_subtotal",
+                "taxes_id", "price_total",
             ],
         )
         po_labels = dict(po_visible)
@@ -436,6 +436,7 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertEqual(po_labels["line_cost"], "Cost")
         self.assertEqual(po_labels["last_purchase_rate"], "LPR")
         self.assertEqual(po_labels["taxes_id"], "Taxes")
+        self.assertEqual(po_labels["price_total"], "Amount")
 
         # 3. Stock Picking lines (stock.picking)
         pick_cols = _list_columns("stock.picking", "move_ids_without_package")
@@ -1516,7 +1517,27 @@ class TestLastPurchaseRate(TransactionCase):
         bill_line = bill.invoice_line_ids[:1]
         self.assertAlmostEqual(bill_line.line_gross_amount, 160.0, places=2)
         self.assertAlmostEqual(bill_line.line_tax_amount, 24.0, places=2)
+        self.assertAlmostEqual(bill_line.price_total, 184.0, places=2)
         Form(bill)
+
+        # 4. Verify Amount column displays price_total (Gross + Tax) across PO, SO, and Invoice forms
+        from lxml import etree
+        for model_name, field_name in (
+            ("purchase.order", "order_line"),
+            ("sale.order", "order_line"),
+            ("account.move", "invoice_line_ids"),
+        ):
+            arch = self.env[model_name].get_view(view_type="form")["arch"]
+            doc = etree.fromstring(arch.encode("utf-8"))
+            amount_cols = [
+                (n.get("name"), n.get("column_invisible"))
+                for n in doc.xpath(f"//field[@name='{field_name}']//list/field[@string='Amount']")
+                if n.get("optional") != "hide"
+            ]
+            self.assertIn(("price_total", "False"), [(n, c or "False") for n, c in amount_cols], msg=model_name)
+            for n, c in amount_cols:
+                if n == "price_subtotal":
+                    self.assertEqual(c, "True", msg=model_name)
 
     def test_23_pdf_reports_show_tax_and_total_amount(self):
         Tax = self.env["account.tax"]
@@ -1545,8 +1566,9 @@ class TestLastPurchaseRate(TransactionCase):
             })],
         })
         so_html = self.env["ir.actions.report"]._render_qweb_html("sale.report_saleorder", so.ids)[0].decode("utf-8")
+        self.assertIn("Gross Amt", so_html)
         self.assertIn("Tax Amt", so_html)
-        self.assertIn("Total Amt", so_html)
+        self.assertIn("Amount", so_html)
         self.assertIn("30.00", so_html)
         self.assertIn("230.00", so_html)
 
@@ -1560,8 +1582,9 @@ class TestLastPurchaseRate(TransactionCase):
             })],
         })
         po_html = self.env["ir.actions.report"]._render_qweb_html("purchase.report_purchaseorder", po.ids)[0].decode("utf-8")
+        self.assertIn("Gross Amt", po_html)
         self.assertIn("Tax Amt", po_html)
-        self.assertIn("Total Amt", po_html)
+        self.assertIn("Amount", po_html)
         self.assertIn("22.50", po_html)
         self.assertIn("172.50", po_html)
 
