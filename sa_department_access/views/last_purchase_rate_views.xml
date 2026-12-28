@@ -37,6 +37,10 @@
                 <attribute name="string">Taxes</attribute>
                 <attribute name="width">72px</attribute>
             </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='tax_ids']" position="after">
+                <field name="line_gross_amount" string="Gross Amt" width="78px" optional="show"/>
+                <field name="line_tax_amount" string="Tax Amt" width="68px" optional="show"/>
+            </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='price_subtotal']" position="attributes">
                 <attribute name="width">84px</attribute>
             </xpath>
@@ -88,6 +92,10 @@
                 <attribute name="string">Taxes</attribute>
                 <attribute name="width">72px</attribute>
             </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='taxes_id']" position="after">
+                <field name="line_gross_amount" string="Gross Amt" width="78px" optional="show"/>
+                <field name="line_tax_amount" string="Tax Amt" width="68px" optional="show"/>
+            </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='price_subtotal']" position="attributes">
                 <attribute name="width">84px</attribute>
             </xpath>
@@ -130,6 +138,10 @@
             <xpath expr="//field[@name='order_line']//list//field[@name='tax_id']" position="attributes">
                 <attribute name="string">Taxes</attribute>
                 <attribute name="width">72px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='tax_id']" position="after">
+                <field name="line_gross_amount" string="Gross Amt" width="78px" optional="show"/>
+                <field name="line_tax_amount" string="Tax Amt" width="68px" optional="show"/>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='discount']" position="attributes">
                 <attribute name="optional">hide</attribute>

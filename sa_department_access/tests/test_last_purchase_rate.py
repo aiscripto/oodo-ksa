@@ -1397,3 +1397,120 @@ class TestLastPurchaseRate(TransactionCase):
             self.assertEqual(u.lang, "ar_001")
         u_env["res.users"].browse(u.id).write({"lang": "en_US"})
         self.assertEqual(u.lang, "en_US")
+
+    def test_22_line_gross_and_tax_amount(self):
+        Tax = self.env["account.tax"]
+        sale_tax_15 = Tax.create({
+            "name": "VAT 15% Test Sale",
+            "amount": 15.0,
+            "amount_type": "percent",
+            "type_tax_use": "sale",
+            "price_include_override": "tax_excluded",
+        })
+        purch_tax_15 = Tax.create({
+            "name": "VAT 15% Test Purchase",
+            "amount": 15.0,
+            "amount_type": "percent",
+            "type_tax_use": "purchase",
+            "price_include_override": "tax_excluded",
+        })
+
+        # 1. Quotation / Sale Order: Gross Amt + Tax Amt + Amount unchanged + reactive Form + section 0.0
+        so = self.env["sale.order"].create({
+            "partner_id": self.customer.id,
+            "order_line": [
+                (0, 0, {
+                    "product_id": self.product.id,
+                    "product_uom_qty": 2.0,
+                    "price_unit": 100.0,
+                    "tax_id": [(6, 0, [sale_tax_15.id])],
+                }),
+                (0, 0, {
+                    "display_type": "line_section",
+                    "name": "Section Header",
+                }),
+            ],
+        })
+        sol = so.order_line.filtered(lambda l: l.display_type not in ("line_section", "line_note"))
+        sec_sol = so.order_line.filtered(lambda l: l.display_type == "line_section")
+        self.assertAlmostEqual(sol.line_gross_amount, 200.0, places=2)
+        self.assertAlmostEqual(sol.line_tax_amount, 30.0, places=2)
+        self.assertAlmostEqual(sol.price_subtotal, 200.0, places=2)
+        self.assertAlmostEqual(sol.price_total, 230.0, places=2)
+        self.assertEqual(sec_sol.line_gross_amount, 0.0)
+        self.assertEqual(sec_sol.line_tax_amount, 0.0)
+
+        with Form(so) as so_form:
+            with so_form.order_line.edit(0) as line_form:
+                line_form.product_uom_qty = 4.0
+                self.assertAlmostEqual(line_form.line_gross_amount, 400.0, places=2)
+                self.assertAlmostEqual(line_form.line_tax_amount, 60.0, places=2)
+
+        # 2. Purchase Order / RFQ: Gross Amt + Tax Amt + reactive Form
+        po = self.env["purchase.order"].create({
+            "partner_id": self.vendor.id,
+            "order_line": [
+                (0, 0, {
+                    "product_id": self.product.id,
+                    "product_qty": 3.0,
+                    "price_unit": 50.0,
+                    "taxes_id": [(6, 0, [purch_tax_15.id])],
+                }),
+                (0, 0, {
+                    "display_type": "line_note",
+                    "name": "Note Line",
+                }),
+            ],
+        })
+        pol = po.order_line.filtered(lambda l: l.display_type not in ("line_section", "line_note"))
+        note_pol = po.order_line.filtered(lambda l: l.display_type == "line_note")
+        self.assertAlmostEqual(pol.line_gross_amount, 150.0, places=2)
+        self.assertAlmostEqual(pol.line_tax_amount, 22.5, places=2)
+        self.assertAlmostEqual(pol.price_subtotal, 150.0, places=2)
+        self.assertAlmostEqual(pol.price_total, 172.5, places=2)
+        self.assertEqual(note_pol.line_gross_amount, 0.0)
+        self.assertEqual(note_pol.line_tax_amount, 0.0)
+
+        with Form(po) as po_form:
+            with po_form.order_line.edit(0) as line_form:
+                line_form.product_qty = 2.0
+                self.assertAlmostEqual(line_form.line_gross_amount, 100.0, places=2)
+                self.assertAlmostEqual(line_form.line_tax_amount, 15.0, places=2)
+
+        # 3. Customer Invoice & Vendor Bill: Gross Amt + Tax Amt + reactive Form
+        inv = self.env["account.move"].create({
+            "move_type": "out_invoice",
+            "partner_id": self.customer.id,
+            "invoice_line_ids": [(0, 0, {
+                "product_id": self.product.id,
+                "quantity": 5.0,
+                "price_unit": 40.0,
+                "tax_ids": [(6, 0, [sale_tax_15.id])],
+            })],
+        })
+        invl = inv.invoice_line_ids[:1]
+        self.assertAlmostEqual(invl.line_gross_amount, 200.0, places=2)
+        self.assertAlmostEqual(invl.line_tax_amount, 30.0, places=2)
+        self.assertAlmostEqual(invl.price_subtotal, 200.0, places=2)
+        self.assertAlmostEqual(invl.price_total, 230.0, places=2)
+
+        with Form(inv) as inv_form:
+            with inv_form.invoice_line_ids.edit(0) as line_form:
+                line_form.quantity = 10.0
+                self.assertAlmostEqual(line_form.line_gross_amount, 400.0, places=2)
+                self.assertAlmostEqual(line_form.line_tax_amount, 60.0, places=2)
+
+        bill = self.env["account.move"].create({
+            "move_type": "in_invoice",
+            "partner_id": self.vendor.id,
+            "invoice_line_ids": [(0, 0, {
+                "product_id": self.product.id,
+                "quantity": 2.0,
+                "price_unit": 80.0,
+                "tax_ids": [(6, 0, [purch_tax_15.id])],
+            })],
+        })
+        bill_line = bill.invoice_line_ids[:1]
+        self.assertAlmostEqual(bill_line.line_gross_amount, 160.0, places=2)
+        self.assertAlmostEqual(bill_line.line_tax_amount, 24.0, places=2)
+        Form(bill)

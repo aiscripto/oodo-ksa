@@ -247,6 +247,21 @@ class ProductProduct(models.Model):
         return cost
 
 
+def _assign_line_gross_and_tax(lines):
+    """Populate per-line Gross Amt (Excl. VAT) and Tax Amt across order/invoice lines."""
+    for line in lines:
+        if line.display_type in ("line_section", "line_note", "payment_term", "cogs"):
+            line.line_gross_amount = 0.0
+            line.line_tax_amount = 0.0
+            continue
+        gross = line.price_subtotal or 0.0
+        total = line.price_total or 0.0
+        diff = total - gross
+        currency = line.currency_id
+        line.line_gross_amount = gross
+        line.line_tax_amount = currency.round(diff) if currency else diff
+
+
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
 
@@ -270,6 +285,20 @@ class AccountMoveLine(models.Model):
         compute="_compute_line_cost_and_margin",
         digits=(16, 4),
     )
+    line_gross_amount = fields.Monetary(
+        string="Gross Amt",
+        compute="_compute_line_gross_and_tax",
+        currency_field="currency_id",
+    )
+    line_tax_amount = fields.Monetary(
+        string="Tax Amt",
+        compute="_compute_line_gross_and_tax",
+        currency_field="currency_id",
+    )
+
+    @api.depends("price_subtotal", "price_total", "display_type", "currency_id")
+    def _compute_line_gross_and_tax(self):
+        _assign_line_gross_and_tax(self)
 
     @api.depends(
         "product_id",
@@ -401,6 +430,20 @@ class PurchaseOrderLine(models.Model):
         compute="_compute_line_cost",
         digits="Product Price",
     )
+    line_gross_amount = fields.Monetary(
+        string="Gross Amt",
+        compute="_compute_line_gross_and_tax",
+        currency_field="currency_id",
+    )
+    line_tax_amount = fields.Monetary(
+        string="Tax Amt",
+        compute="_compute_line_gross_and_tax",
+        currency_field="currency_id",
+    )
+
+    @api.depends("price_subtotal", "price_total", "display_type", "currency_id")
+    def _compute_line_gross_and_tax(self):
+        _assign_line_gross_and_tax(self)
 
     @api.depends(
         "product_id",
@@ -495,6 +538,20 @@ class SaleOrderLine(models.Model):
         compute="_compute_line_cost_and_margin",
         digits=(16, 4),
     )
+    line_gross_amount = fields.Monetary(
+        string="Gross Amt",
+        compute="_compute_line_gross_and_tax",
+        currency_field="currency_id",
+    )
+    line_tax_amount = fields.Monetary(
+        string="Tax Amt",
+        compute="_compute_line_gross_and_tax",
+        currency_field="currency_id",
+    )
+
+    @api.depends("price_subtotal", "price_total", "display_type", "currency_id")
+    def _compute_line_gross_and_tax(self):
+        _assign_line_gross_and_tax(self)
 
     @api.depends(
         "product_id",
