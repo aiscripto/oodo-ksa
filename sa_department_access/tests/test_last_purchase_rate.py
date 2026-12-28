@@ -1861,6 +1861,7 @@ class TestLastPurchaseRate(TransactionCase):
 
             # Editing price must NOT touch translations
             t1.update_field_translations("name", {"ar_001": "ماسورة نحاس مخصصة"})
+            t1.invalidate_recordset(["name"])
             t1.write({"list_price": 55.0})
             self.assertEqual(t1.with_context(lang="ar_001").name, "ماسورة نحاس مخصصة")
 

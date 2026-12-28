@@ -203,6 +203,7 @@ class ProductTemplate(models.Model):
                     dst_code: translated,
                 },
             )
+            tmpl.invalidate_recordset(["name"])
 
     @api.model_create_multi
     def create(self, vals_list):
