@@ -241,4 +241,36 @@
             <th class="px-1" groups="uom.group_uom">Unit</th>
         </xpath>
     </template>
+
+    <!-- Quotation / Sales Order PDF: Per-line Tax Amt and Total Amt (Incl. VAT) -->
+    <template id="report_saleorder_document_tax_total" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//th[@name='th_subtotal']" position="after">
+            <th name="th_tax_amount" class="text-end text-nowrap">Tax Amt</th>
+            <th name="th_total_amount" class="text-end text-nowrap">Total Amt</th>
+        </xpath>
+        <xpath expr="//td[@name='td_subtotal']" position="after">
+            <td t-if="not line.is_downpayment" name="td_tax_amount" class="text-end text-nowrap">
+                <span t-field="line.line_tax_amount" t-options='{"widget": "monetary", "display_currency": doc.currency_id}'/>
+            </td>
+            <td t-if="not line.is_downpayment" name="td_total_amount" class="text-end text-nowrap">
+                <span t-field="line.price_total" t-options='{"widget": "monetary", "display_currency": doc.currency_id}'/>
+            </td>
+        </xpath>
+    </template>
+
+    <!-- Purchase Order PDF: Per-line Tax Amt and Total Amt (Incl. VAT) -->
+    <template id="report_purchaseorder_document_tax_total" inherit_id="purchase.report_purchaseorder_document">
+        <xpath expr="//th[@name='th_subtotal']" position="after">
+            <th name="th_tax_amount" class="text-end text-nowrap"><strong>Tax Amt</strong></th>
+            <th name="th_total_amount" class="text-end text-nowrap"><strong>Total Amt</strong></th>
+        </xpath>
+        <xpath expr="//table[hasclass('o_main_table')]//tbody//td[span[@t-field='line.price_subtotal']]" position="after">
+            <td name="td_tax_amount" class="text-end text-nowrap">
+                <span t-field="line.line_tax_amount" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+            </td>
+            <td name="td_total_amount" class="text-end text-nowrap">
+                <span t-field="line.price_total" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+            </td>
+        </xpath>
+    </template>
 </odoo>

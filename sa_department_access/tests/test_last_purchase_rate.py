@@ -1517,3 +1517,50 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertAlmostEqual(bill_line.line_gross_amount, 160.0, places=2)
         self.assertAlmostEqual(bill_line.line_tax_amount, 24.0, places=2)
         Form(bill)
+
+    def test_23_pdf_reports_show_tax_and_total_amount(self):
+        Tax = self.env["account.tax"]
+        sale_tax_15 = Tax.create({
+            "name": "VAT 15% PDF Sale",
+            "amount": 15.0,
+            "amount_type": "percent",
+            "type_tax_use": "sale",
+            "price_include_override": "tax_excluded",
+        })
+        purch_tax_15 = Tax.create({
+            "name": "VAT 15% PDF Purchase",
+            "amount": 15.0,
+            "amount_type": "percent",
+            "type_tax_use": "purchase",
+            "price_include_override": "tax_excluded",
+        })
+
+        so = self.env["sale.order"].create({
+            "partner_id": self.customer.id,
+            "order_line": [(0, 0, {
+                "product_id": self.product.id,
+                "product_uom_qty": 2.0,
+                "price_unit": 100.0,
+                "tax_id": [(6, 0, [sale_tax_15.id])],
+            })],
+        })
+        so_html = self.env["ir.actions.report"]._render_qweb_html("sale.report_saleorder", so.ids)[0].decode("utf-8")
+        self.assertIn("Tax Amt", so_html)
+        self.assertIn("Total Amt", so_html)
+        self.assertIn("30.00", so_html)
+        self.assertIn("230.00", so_html)
+
+        po = self.env["purchase.order"].create({
+            "partner_id": self.vendor_a.id,
+            "order_line": [(0, 0, {
+                "product_id": self.product.id,
+                "product_qty": 3.0,
+                "price_unit": 50.0,
+                "taxes_id": [(6, 0, [purch_tax_15.id])],
+            })],
+        })
+        po_html = self.env["ir.actions.report"]._render_qweb_html("purchase.report_purchaseorder", po.ids)[0].decode("utf-8")
+        self.assertIn("Tax Amt", po_html)
+        self.assertIn("Total Amt", po_html)
+        self.assertIn("22.50", po_html)
+        self.assertIn("172.50", po_html)
