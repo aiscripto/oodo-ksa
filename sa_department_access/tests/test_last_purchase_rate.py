@@ -1649,3 +1649,114 @@ class TestLastPurchaseRate(TransactionCase):
                 self.assertIn("tax_amount", arch)
             else:
                 self.assertIn("Tax Amt", arch)
+
+    def test_25_purchase_line_and_global_discount(self):
+        Tax = self.env["account.tax"]
+        purch_tax_15 = Tax.create({
+            "name": "VAT 15% Purchase Discount Test",
+            "amount": 15.0,
+            "amount_type": "percent",
+            "type_tax_use": "purchase",
+            "price_include_override": "tax_excluded",
+        })
+
+        # 1. Verify Purchase Order form shows line discount and Global Discount button
+        po_arch = self.env.ref("purchase.purchase_order_form").get_combined_arch()
+        self.assertIn('name="discount"', po_arch)
+        self.assertIn('name="action_open_discount_wizard"', po_arch)
+        self.assertIn('optional="show"', po_arch)
+
+        po = self.env["purchase.order"].create({
+            "partner_id": self.vendor_a.id,
+            "order_line": [
+                (0, 0, {
+                    "product_id": self.product.id,
+                    "product_qty": 2.0,
+                    "price_unit": 100.0,
+                    "taxes_id": [(6, 0, [purch_tax_15.id])],
+                }),
+                (0, 0, {
+                    "display_type": "line_section",
+                    "name": "Items",
+                    "product_qty": 0.0,
+                }),
+            ],
+        })
+        self.assertAlmostEqual(po.amount_untaxed, 200.0, places=2)
+        self.assertAlmostEqual(po.amount_tax, 30.0, places=2)
+        self.assertAlmostEqual(po.amount_total, 230.0, places=2)
+
+        # 2. On All Order Lines (10%)
+        act = po.action_open_discount_wizard()
+        self.assertEqual(act["res_model"], "sa.purchase.order.discount")
+        wiz_lines = self.env["sa.purchase.order.discount"].with_context(**act["context"]).create({
+            "discount_type": "pol_discount",
+            "discount_percentage": 0.10,
+        })
+        wiz_lines.action_apply_discount()
+        self.assertAlmostEqual(po.order_line[0].discount, 10.0, places=2)
+        self.assertAlmostEqual(po.amount_untaxed, 180.0, places=2)
+        self.assertAlmostEqual(po.amount_tax, 27.0, places=2)
+        self.assertAlmostEqual(po.amount_total, 207.0, places=2)
+
+        # Reset line discount and test Global Discount (10%)
+        po.order_line[0].discount = 0.0
+        wiz_global = self.env["sa.purchase.order.discount"].with_context(**act["context"]).create({
+            "discount_type": "po_discount",
+            "discount_percentage": 0.10,
+        })
+        wiz_global.action_apply_discount()
+        disc_lines = po.order_line.filtered(
+            lambda l: l.product_id == self.env.company.purchase_discount_product_id
+        )
+        self.assertEqual(len(disc_lines), 1)
+        self.assertEqual(disc_lines.product_id.type, "service")
+        self.assertAlmostEqual(disc_lines.price_subtotal, -20.0, places=2)
+        self.assertAlmostEqual(disc_lines.line_tax_amount, -3.0, places=2)
+        self.assertAlmostEqual(po.amount_untaxed, 180.0, places=2)
+        self.assertAlmostEqual(po.amount_tax, 27.0, places=2)
+        self.assertAlmostEqual(po.amount_total, 207.0, places=2)
+
+        # 3. Confirm PO & verify Vendor Bill carries global discount cleanly and no extra stock move created
+        po.button_confirm()
+        picking = po.picking_ids[:1]
+        self.assertEqual(len(picking.move_ids.filtered(lambda m: m.product_id == disc_lines.product_id)), 0)
+        bill_act = po.action_create_invoice()
+        bill = self.env["account.move"].browse(bill_act["res_id"])
+        self.assertAlmostEqual(bill.amount_total, 207.0, places=2)
+
+        # 4. Fixed Amount discount on a fresh RFQ + ValidationError checks + Form checks
+        po2 = self.env["purchase.order"].create({
+            "partner_id": self.vendor_a.id,
+            "order_line": [(0, 0, {
+                "product_id": self.product.id,
+                "product_qty": 2.0,
+                "price_unit": 100.0,
+                "taxes_id": [(6, 0, [purch_tax_15.id])],
+            })],
+        })
+        wiz_fixed = self.env["sa.purchase.order.discount"].create({
+            "purchase_order_id": po2.id,
+            "discount_type": "amount",
+            "discount_amount": 23.0,
+        })
+        wiz_fixed.action_apply_discount()
+        self.assertAlmostEqual(po2.amount_untaxed, 180.0, places=2)
+        self.assertAlmostEqual(po2.amount_tax, 27.0, places=2)
+        self.assertAlmostEqual(po2.amount_total, 207.0, places=2)
+
+        with self.assertRaises(ValidationError):
+            self.env["sa.purchase.order.discount"].create({
+                "purchase_order_id": po2.id,
+                "discount_type": "po_discount",
+                "discount_percentage": 1.5,
+            })
+        with self.assertRaises(ValidationError):
+            self.env["sa.purchase.order.discount"].create({
+                "purchase_order_id": po2.id,
+                "discount_type": "amount",
+                "discount_amount": -5.0,
+            })
+
+        Form(po2)
+        Form(wiz_fixed)

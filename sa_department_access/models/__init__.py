@@ -14,3 +14,4 @@ from . import barcode_support
 from . import partner_type
 from . import serial_number_support
 from . import whatsapp_send
+from . import purchase_discount

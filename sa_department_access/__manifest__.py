@@ -26,6 +26,7 @@
         "views/partner_type_views.xml",
         "views/serial_number_views.xml",
         "views/whatsapp_send_views.xml",
+        "views/purchase_discount_views.xml",
     ],
     "assets": {
         "web.assets_frontend": [
