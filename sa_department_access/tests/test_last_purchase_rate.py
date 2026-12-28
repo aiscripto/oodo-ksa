@@ -1721,8 +1721,11 @@ class TestLastPurchaseRate(TransactionCase):
         po.button_confirm()
         picking = po.picking_ids[:1]
         self.assertEqual(len(picking.move_ids.filtered(lambda m: m.product_id == disc_lines.product_id)), 0)
+        picking.move_ids.write({"quantity": 2.0, "picked": True})
+        picking.button_validate()
         bill_act = po.action_create_invoice()
         bill = self.env["account.move"].browse(bill_act["res_id"])
+        self.assertEqual(bill.move_type, "in_invoice")
         self.assertAlmostEqual(bill.amount_total, 207.0, places=2)
 
         # 4. Fixed Amount discount on a fresh RFQ + ValidationError checks + Form checks
