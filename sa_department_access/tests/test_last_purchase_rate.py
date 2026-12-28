@@ -1923,6 +1923,11 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertIn('widget="selection"', move_arch)
         self.assertIn("'no_clear': True", move_arch)
 
+        other_customer = self.env["res.partner"].create({
+            "name": "Second Customer Delivery",
+            "is_customer": True,
+            "customer_rank": 1,
+        })
         deliv_child = self.env["res.partner"].create({
             "name": "Customer Delivery Branch",
             "parent_id": self.customer.id,
@@ -1934,7 +1939,18 @@ class TestLastPurchaseRate(TransactionCase):
         })
         self.assertEqual(inv.partner_shipping_id, self.customer)
 
-        # User can select a different delivery contact
+        # Combo box domain offers all customers & delivery contacts (not locked to 1 value)
+        inv_shipping_domain = [
+            "|", ("commercial_partner_id.is_customer", "=", True),
+            "|", ("type", "=", "delivery"),
+            "|", ("id", "=", inv.partner_id.id), ("id", "=", inv.partner_shipping_id.id),
+        ]
+        selectable_ids = [r[0] for r in self.env["res.partner"].name_search("", inv_shipping_domain)]
+        self.assertIn(self.customer.id, selectable_ids)
+        self.assertIn(other_customer.id, selectable_ids)
+        self.assertIn(deliv_child.id, selectable_ids)
+
+        # User can select a different delivery contact from the list
         inv.write({"partner_shipping_id": deliv_child.id})
         self.assertEqual(inv.partner_shipping_id, deliv_child)
 
@@ -1958,12 +1974,14 @@ class TestLastPurchaseRate(TransactionCase):
             po_form.picking_type_id = self.env["stock.picking.type"]
             self.assertEqual(po_form.picking_type_id, orig_pt)
 
-        # 3. Sales Order Delivery Address (partner_shipping_id) uses selection and cannot be deleted
+        # 3. Sales Order Delivery Address (partner_shipping_id) uses selection combo box and cannot be deleted
         so_arch = self.env.ref("sale.view_order_form").get_combined_arch()
         self.assertIn('widget="selection"', so_arch)
         self.assertIn("'no_clear': True", so_arch)
         so = self.env["sale.order"].create({"partner_id": self.customer.id})
         self.assertTrue(so.partner_shipping_id)
+        so.write({"partner_shipping_id": other_customer.id})
+        self.assertEqual(so.partner_shipping_id, other_customer)
         so.write({"partner_shipping_id": deliv_child.id})
         self.assertEqual(so.partner_shipping_id, deliv_child)
         so.write({"partner_shipping_id": False})

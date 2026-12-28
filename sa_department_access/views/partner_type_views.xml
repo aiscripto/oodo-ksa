@@ -124,7 +124,7 @@
                 <attribute name="string">Deliver To</attribute>
                 <attribute name="widget">selection</attribute>
                 <attribute name="required">move_type in ('out_invoice', 'out_refund', 'out_receipt')</attribute>
-                <attribute name="domain">partner_id and ['|', ('id', '=', partner_id), '|', ('parent_id', '=', partner_id), ('id', '=', partner_shipping_id)] or [('id', '=', 0)]</attribute>
+                <attribute name="domain">['|', ('commercial_partner_id.is_customer', '=', True), '|', ('type', '=', 'delivery'), '|', ('id', '=', partner_id), ('id', '=', partner_shipping_id)]</attribute>
                 <attribute name="context">{'show_address': False}</attribute>
                 <attribute name="options">{'no_create': True, 'no_quick_create': True, 'no_clear': True}</attribute>
             </xpath>

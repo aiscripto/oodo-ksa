@@ -1,0 +1,27 @@
+/* Keep a subtle combo-box border and dropdown arrow always visible on readonly-list Deliver To fields */
+body:not(.o_touch_device) .o_form_view .o_field_selection[name="picking_type_id"],
+body:not(.o_touch_device) .o_form_view .o_field_selection[name="partner_shipping_id"] {
+    &:not(.o_field_invalid):not(:hover):not(:focus-within) select.o_input:not(:hover) {
+        background-image: var(
+            --bs-form-select-bg-img,
+            url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e")
+        ) !important;
+        background-repeat: no-repeat !important;
+        background-position: right 0.25rem center !important;
+        background-size: 12px 10px !important;
+    }
+
+    select.o_input {
+        --o-input-border-color: rgba(100, 116, 139, 0.35);
+        cursor: pointer;
+    }
+}
+
+body.o_rtl:not(.o_touch_device) .o_form_view .o_field_selection[name="picking_type_id"],
+body.o_rtl:not(.o_touch_device) .o_form_view .o_field_selection[name="partner_shipping_id"],
+[dir="rtl"] .o_form_view .o_field_selection[name="picking_type_id"],
+[dir="rtl"] .o_form_view .o_field_selection[name="partner_shipping_id"] {
+    &:not(.o_field_invalid):not(:hover):not(:focus-within) select.o_input:not(:hover) {
+        background-position: left 0.25rem center !important;
+    }
+}
