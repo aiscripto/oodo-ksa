@@ -81,6 +81,7 @@
             </xpath>
             <xpath expr="//group[@name='partner_details']//field[@name='partner_shipping_id']" position="attributes">
                 <attribute name="groups"/>
+                <attribute name="options">{'no_quick_create': True, 'no_clear': True}</attribute>
             </xpath>
             <xpath expr="//group[@name='sale_info']//field[@name='partner_invoice_id']" position="replace"/>
             <xpath expr="//group[@name='order_details']//field[@name='payment_term_id']" position="after">

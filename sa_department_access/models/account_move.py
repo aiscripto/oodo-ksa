@@ -31,6 +31,33 @@ class AccountMove(models.Model):
                 if fp and (not fp.company_id or fp.company_id == move.company_id):
                     move.fiscal_position_id = fp
 
+    @api.depends("partner_id")
+    def _compute_partner_shipping_id(self):
+        super()._compute_partner_shipping_id()
+        for move in self:
+            if move.is_invoice(include_receipts=True) and move.partner_id:
+                move.partner_shipping_id = move.partner_id
+
+    @api.onchange("partner_shipping_id")
+    def _onchange_prevent_clear_partner_shipping(self):
+        for move in self:
+            if move.is_sale_document(include_receipts=True) and not move.partner_shipping_id and move.partner_id:
+                move.partner_shipping_id = move._origin.partner_shipping_id or move.partner_id
+
+    def write(self, vals):
+        if "partner_shipping_id" in vals and not vals["partner_shipping_id"] and "partner_id" not in vals:
+            sale_moves = self.filtered(lambda m: m.is_sale_document(include_receipts=True) and m.partner_id)
+            other_moves = self - sale_moves
+            res = True
+            if sale_moves:
+                clean_vals = {k: v for k, v in vals.items() if k != "partner_shipping_id"}
+                if clean_vals:
+                    res = super(AccountMove, sale_moves).write(clean_vals)
+            if other_moves:
+                res = super(AccountMove, other_moves).write(vals) and res
+            return res
+        return super().write(vals)
+
 
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"

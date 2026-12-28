@@ -67,6 +67,26 @@ class SaleOrder(models.Model):
             invoice_vals["invoice_date"] = fields.Date.context_today(self)
         return invoice_vals
 
+    @api.onchange("partner_shipping_id")
+    def _onchange_prevent_clear_partner_shipping(self):
+        for order in self:
+            if not order.partner_shipping_id and order.partner_id:
+                order.partner_shipping_id = order._origin.partner_shipping_id or order.partner_id
+
+    def write(self, vals):
+        if "partner_shipping_id" in vals and not vals["partner_shipping_id"] and "partner_id" not in vals:
+            guarded = self.filtered("partner_id")
+            others = self - guarded
+            res = True
+            if guarded:
+                clean_vals = {k: v for k, v in vals.items() if k != "partner_shipping_id"}
+                if clean_vals:
+                    res = super(SaleOrder, guarded).write(clean_vals)
+            if others:
+                res = super(SaleOrder, others).write(vals) and res
+            return res
+        return super().write(vals)
+
 
 class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
