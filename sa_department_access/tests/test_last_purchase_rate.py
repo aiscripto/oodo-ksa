@@ -1917,9 +1917,10 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertTrue(self.env.ref("sa_department_access.action_product_product_auto_translate"))
 
     def test_28_deliver_to_select_no_delete(self):
-        # 1. Invoice Form exposes "Deliver To" (partner_shipping_id) with no_clear + auto-updates to Customer Name
+        # 1. Invoice Form exposes "Deliver To" (partner_shipping_id) as mandatory selection + auto-updates to Customer Name
         move_arch = self.env.ref("account.view_move_form").get_combined_arch()
         self.assertIn('string="Deliver To"', move_arch)
+        self.assertIn('widget="selection"', move_arch)
         self.assertIn("'no_clear': True", move_arch)
 
         deliv_child = self.env["res.partner"].create({
@@ -1944,8 +1945,9 @@ class TestLastPurchaseRate(TransactionCase):
             inv_form.partner_shipping_id = self.env["res.partner"]
             self.assertEqual(inv_form.partner_shipping_id, deliv_child)
 
-        # 2. Purchase Order "Deliver To" (picking_type_id) has no_clear and cannot be deleted
+        # 2. Purchase Order "Deliver To" (picking_type_id) uses mandatory selection and cannot be deleted
         po_arch = self.env.ref("purchase.purchase_order_form").get_combined_arch()
+        self.assertIn('widget="selection"', po_arch)
         self.assertIn("'no_clear': True", po_arch)
         po = self.env["purchase.order"].create({"partner_id": self.vendor_a.id})
         orig_pt = po.picking_type_id
@@ -1956,8 +1958,9 @@ class TestLastPurchaseRate(TransactionCase):
             po_form.picking_type_id = self.env["stock.picking.type"]
             self.assertEqual(po_form.picking_type_id, orig_pt)
 
-        # 3. Sales Order Delivery Address (partner_shipping_id) has no_clear and cannot be deleted
+        # 3. Sales Order Delivery Address (partner_shipping_id) uses selection and cannot be deleted
         so_arch = self.env.ref("sale.view_order_form").get_combined_arch()
+        self.assertIn('widget="selection"', so_arch)
         self.assertIn("'no_clear': True", so_arch)
         so = self.env["sale.order"].create({"partner_id": self.customer.id})
         self.assertTrue(so.partner_shipping_id)

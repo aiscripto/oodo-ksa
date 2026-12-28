@@ -47,6 +47,8 @@
                 <attribute name="width">54px</attribute>
             </xpath>
             <xpath expr="//sheet//field[@name='picking_type_id']" position="attributes">
+                <attribute name="widget">selection</attribute>
+                <attribute name="required">1</attribute>
                 <attribute name="options">{'no_create': True, 'no_clear': True}</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']" position="after">
