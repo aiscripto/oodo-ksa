@@ -1859,9 +1859,8 @@ class TestLastPurchaseRate(TransactionCase):
             self.assertEqual(p3.with_context(lang="en_US").name, "Brass Valve 3/4")
             self.assertEqual(p3.with_context(lang="ar_001").name, "صمام نحاس 3/4")
 
-            # Editing price must NOT touch translations
+            # Editing translation via globe modal or editing price must NOT overwrite custom translations
             t1.update_field_translations("name", {"ar_001": "ماسورة نحاس مخصصة"})
-            t1.invalidate_recordset(["name"])
             t1.write({"list_price": 55.0})
             self.assertEqual(t1.with_context(lang="ar_001").name, "ماسورة نحاس مخصصة")
 

@@ -212,6 +212,11 @@ class ProductTemplate(models.Model):
             records._auto_translate_name_translations(only_if_missing=False)
         return records
 
+    def _update_field_translations(self, field_name, translations, digest=None, source_lang=None):
+        return super(ProductTemplate, self.with_context(sa_skip_auto_translate=True))._update_field_translations(
+            field_name, translations, digest=digest, source_lang=source_lang
+        )
+
     def write(self, vals):
         res = super().write(vals)
         if "name" in vals and not self.env.context.get("sa_skip_auto_translate"):
