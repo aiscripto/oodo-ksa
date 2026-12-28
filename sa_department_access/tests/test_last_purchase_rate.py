@@ -1822,6 +1822,10 @@ class TestLastPurchaseRate(TransactionCase):
                 ("شريط كهربائي 48 مم", "ar|en"): "Electrical Tape 48 MM",
                 ("Brass Valve 3/4", "en|ar"): "صمام نحاس 3/4",
                 ("Legacy Item EN", "en|ar"): "صنف قديم إنجليزي",
+                ("Screw PCS", "en|ar"): "عدد اللوالب",
+                ("Tape YRD", "en|ar"): "شريط",
+                ("Bolt 20 PCS", "en|ar"): "برغي 20 قطعة",
+                ("تلوينة 014 ASA", "ar|en"): "Coloring 014",
             }
             if (q, lp) in mapping:
                 resp.json.return_value = {
@@ -1875,12 +1879,38 @@ class TestLastPurchaseRate(TransactionCase):
             # Manual custom Arabic on t1 must stay intact when running bulk action
             self.assertEqual(t1.with_context(lang="ar_001").name, "ماسورة نحاس مخصصة")
 
-            # 5. Graceful fallback when translation service errors/times out
-            t5 = self.env["product.template"].create({
+            # 5. Graceful fallback when translation service errors/times out -> keeps original text in both languages
+            t5 = self.env["product.template"].with_context(lang="ar_001").create({
                 "name": "Untranslated Fallback Item",
                 "type": "consu",
             })
-            self.assertEqual(t5.name, "Untranslated Fallback Item")
+            self.assertEqual(t5.with_context(lang="en_US").name, "Untranslated Fallback Item")
+            self.assertEqual(t5.with_context(lang="ar_001").name, "Untranslated Fallback Item")
+
+            # 6. Dropped abbreviations/codes (PCS, YRD, ASA) stay preserved in English, while translated units don't duplicate
+            t_pcs = self.env["product.template"].with_context(lang="en_US").create({
+                "name": "Screw PCS",
+                "type": "consu",
+            })
+            self.assertEqual(t_pcs.with_context(lang="ar_001").name, "عدد اللوالب PCS")
+
+            t_yrd = self.env["product.template"].with_context(lang="en_US").create({
+                "name": "Tape YRD",
+                "type": "consu",
+            })
+            self.assertEqual(t_yrd.with_context(lang="ar_001").name, "شريط YRD")
+
+            t_pcs_ok = self.env["product.template"].with_context(lang="en_US").create({
+                "name": "Bolt 20 PCS",
+                "type": "consu",
+            })
+            self.assertEqual(t_pcs_ok.with_context(lang="ar_001").name, "برغي 20 قطعة")
+
+            t_ar_code = self.env["product.template"].with_context(lang="ar_001").create({
+                "name": "تلوينة 014 ASA",
+                "type": "consu",
+            })
+            self.assertEqual(t_ar_code.with_context(lang="en_US").name, "Coloring 014 ASA")
 
         # Verify server actions exist
         self.assertTrue(self.env.ref("sa_department_access.action_product_template_auto_translate"))

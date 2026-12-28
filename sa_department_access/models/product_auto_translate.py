@@ -9,6 +9,57 @@ _logger = logging.getLogger(__name__)
 
 _ARABIC_CHAR_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
 _LATIN_CHAR_RE = re.compile(r"[A-Za-z]")
+_CODE_OR_ABBR_TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9*./#_-]*")
+_AR_UNIT_EQUIVALENTS = {
+    "PCS": ("قطعة", "قطع", "حبة", "حبات", "بالقطعة"),
+    "PC": ("قطعة", "قطع", "حبة", "بالقطعة"),
+    "YRD": ("ياردة", "يارد", "ياردات"),
+    "YD": ("ياردة", "يارد", "ياردات"),
+    "YDS": ("ياردة", "يارد", "ياردات"),
+    "MM": ("مم", "ملم", "مليمتر", "مل"),
+    "CM": ("سم", "سنتيمتر"),
+    "M": ("متر", "أمتار"),
+    "MTR": ("متر", "أمتار"),
+    "KG": ("كجم", "كيلو", "كيلوجرام"),
+    "GM": ("جم", "جرام"),
+    "LTR": ("لتر", "لترات"),
+    "PKT": ("باكت", "كيس", "أكياس", "عبوة"),
+    "CTN": ("كرتون", "كرتونة", "كراتين"),
+    "BOX": ("صندوق", "علبة", "صناديق"),
+}
+
+
+def _preserve_untranslated_tokens(source_text, translated, dst_iso):
+    """Keep dropped uppercase abbreviations/codes (e.g. PCS, YRD, ASA, SKU codes) verbatim."""
+    if not translated:
+        return source_text
+    result = translated.strip()
+    upper_result = result.upper()
+    preserved = []
+    seen = set()
+
+    for match in _CODE_OR_ABBR_TOKEN_RE.finditer(source_text or ""):
+        tok = match.group(0)
+        letters = "".join(ch for ch in tok if ch.isalpha())
+        has_digits = any(ch.isdigit() for ch in tok)
+        if not letters:
+            continue
+        is_abbr = len(letters) >= 2 and letters.isupper()
+        is_alnum_code = has_digits and bool(letters)
+        if not (is_abbr or is_alnum_code):
+            continue
+
+        tok_upper = tok.upper()
+        if tok_upper in seen or tok_upper in upper_result:
+            continue
+        if dst_iso == "ar" and any(eq in result for eq in _AR_UNIT_EQUIVALENTS.get(tok_upper, ())):
+            continue
+        seen.add(tok_upper)
+        preserved.append(tok)
+
+    if preserved:
+        return f"{result} {' '.join(preserved)}"
+    return result
 
 
 def _detect_text_lang_pair(env, text):
@@ -164,6 +215,11 @@ class ProductTemplate(models.Model):
         """Populate missing or outdated opposite-language name translation (EN <-> AR)."""
         if self.env.context.get("sa_skip_auto_translate"):
             return
+        provider = (
+            self.env["ir.config_parameter"].sudo().get_param("sa_department_access.translate_provider") or "auto"
+        ).strip().lower()
+        if provider == "disabled":
+            return
         cache = {}
         for tmpl in self:
             entries, _meta = tmpl.get_field_translations("name")
@@ -191,10 +247,13 @@ class ProductTemplate(models.Model):
 
             cache_key = (src_iso, dst_iso, raw_name)
             if cache_key not in cache:
-                cache[cache_key] = _translate_product_text(self.env, raw_name, src_iso, dst_iso)
+                raw_tr = _translate_product_text(self.env, raw_name, src_iso, dst_iso)
+                if raw_tr:
+                    cache[cache_key] = _preserve_untranslated_tokens(raw_name, raw_tr, dst_iso)
+                else:
+                    # Fallback to original text so untranslatable items always appear in both languages
+                    cache[cache_key] = raw_name
             translated = cache[cache_key]
-            if not translated:
-                continue
 
             tmpl.with_context(sa_skip_auto_translate=True).update_field_translations(
                 "name",
