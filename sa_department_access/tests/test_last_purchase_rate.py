@@ -1443,6 +1443,7 @@ class TestLastPurchaseRate(TransactionCase):
         with Form(so) as so_form:
             with so_form.order_line.edit(0) as line_form:
                 line_form.product_uom_qty = 4.0
+                line_form.price_unit = 100.0
                 self.assertAlmostEqual(line_form.line_gross_amount, 400.0, places=2)
                 self.assertAlmostEqual(line_form.line_tax_amount, 60.0, places=2)
 
@@ -1474,6 +1475,7 @@ class TestLastPurchaseRate(TransactionCase):
         with Form(po) as po_form:
             with po_form.order_line.edit(0) as line_form:
                 line_form.product_qty = 2.0
+                line_form.price_unit = 50.0
                 self.assertAlmostEqual(line_form.line_gross_amount, 100.0, places=2)
                 self.assertAlmostEqual(line_form.line_tax_amount, 15.0, places=2)
 
