@@ -1645,4 +1645,7 @@ class TestLastPurchaseRate(TransactionCase):
             "account.view_account_invoice_report_pivot",
         ):
             arch = self.env.ref(view_xid).get_combined_arch()
-            self.assertIn("Tax Amt" if "pivot" not in view_xid else "tax_amount", arch)
+            if "report" in view_xid or "pivot" in view_xid:
+                self.assertIn("tax_amount", arch)
+            else:
+                self.assertIn("Tax Amt", arch)
