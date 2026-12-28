@@ -10,3 +10,4 @@ access_sa_barcode_inventory_wizard_user,sa.barcode.inventory.wizard.user,model_s
 access_sa_barcode_inventory_wizard_line_user,sa.barcode.inventory.wizard.line.user,model_sa_barcode_inventory_wizard_line,base.group_user,1,1,1,1
 access_sa_whatsapp_wizard_user,sa.whatsapp.wizard.user,model_sa_whatsapp_wizard,base.group_user,1,1,1,1
 access_sa_purchase_order_discount_user,sa.purchase.order.discount.user,model_sa_purchase_order_discount,base.group_user,1,1,1,1
+access_sa_account_move_discount_user,sa.account.move.discount.user,model_sa_account_move_discount,base.group_user,1,1,1,1

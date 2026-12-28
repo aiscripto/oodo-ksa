@@ -1763,3 +1763,40 @@ class TestLastPurchaseRate(TransactionCase):
 
         Form(po2)
         Form(wiz_fixed)
+
+    def test_26_account_move_line_and_global_discount(self):
+        Tax = self.env["account.tax"]
+        purch_tax_15 = Tax.create({
+            "name": "VAT 15% Bill Discount Test",
+            "amount": 15.0,
+            "amount_type": "percent",
+            "type_tax_use": "purchase",
+            "price_include_override": "tax_excluded",
+        })
+
+        move_arch = self.env.ref("account.view_move_form").get_combined_arch()
+        self.assertIn('name="action_open_discount_wizard"', move_arch)
+        self.assertIn('name="am_button_below_invoice_lines"', move_arch)
+
+        bill = self.env["account.move"].create({
+            "move_type": "in_invoice",
+            "partner_id": self.vendor_a.id,
+            "invoice_line_ids": [(0, 0, {
+                "product_id": self.product.id,
+                "quantity": 2.0,
+                "price_unit": 100.0,
+                "tax_ids": [(6, 0, [purch_tax_15.id])],
+            })],
+        })
+        act = bill.action_open_discount_wizard()
+        self.assertEqual(act["res_model"], "sa.account.move.discount")
+        wiz = self.env["sa.account.move.discount"].with_context(**act["context"]).create({
+            "discount_type": "am_discount",
+            "discount_percentage": 0.10,
+        })
+        wiz.action_apply_discount()
+        self.assertAlmostEqual(bill.amount_untaxed, 180.0, places=2)
+        self.assertAlmostEqual(bill.amount_tax, 27.0, places=2)
+        self.assertAlmostEqual(bill.amount_total, 207.0, places=2)
+        Form(bill)
+        Form(wiz)
