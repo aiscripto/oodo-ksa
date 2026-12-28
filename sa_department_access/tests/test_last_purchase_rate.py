@@ -1,6 +1,6 @@
 from odoo import fields
 from odoo.exceptions import ValidationError
-from odoo.tests import TransactionCase, tagged
+from odoo.tests import Form, TransactionCase, tagged
 
 
 @tagged("post_install", "-at_install", "sa_last_purchase_rate")
@@ -1448,7 +1448,7 @@ class TestLastPurchaseRate(TransactionCase):
 
         # 2. Purchase Order / RFQ: Gross Amt + Tax Amt + reactive Form
         po = self.env["purchase.order"].create({
-            "partner_id": self.vendor.id,
+            "partner_id": self.vendor_a.id,
             "order_line": [
                 (0, 0, {
                     "product_id": self.product.id,
@@ -1502,7 +1502,7 @@ class TestLastPurchaseRate(TransactionCase):
 
         bill = self.env["account.move"].create({
             "move_type": "in_invoice",
-            "partner_id": self.vendor.id,
+            "partner_id": self.vendor_a.id,
             "invoice_line_ids": [(0, 0, {
                 "product_id": self.product.id,
                 "quantity": 2.0,
