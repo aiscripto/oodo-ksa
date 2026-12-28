@@ -273,4 +273,161 @@
             </td>
         </xpath>
     </template>
+
+    <!-- List views: show Gross Amt and Tax Amt across Quotations, Sales Orders, RFQs, Purchase Orders, Invoices/Bills -->
+    <record id="view_quotation_tree_tax_amount" model="ir.ui.view">
+        <field name="name">sale.order.quotation.list.tax.amount</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_quotation_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='amount_untaxed']" position="attributes">
+                <attribute name="string">Gross Amt</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='amount_tax']" position="attributes">
+                <attribute name="string">Tax Amt</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_order_tree_tax_amount" model="ir.ui.view">
+        <field name="name">sale.order.list.tax.amount</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='amount_untaxed']" position="attributes">
+                <attribute name="string">Gross Amt</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='amount_tax']" position="attributes">
+                <attribute name="string">Tax Amt</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_kpis_tree_tax_amount" model="ir.ui.view">
+        <field name="name">purchase.order.rfq.list.tax.amount</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_kpis_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='amount_untaxed']" position="attributes">
+                <attribute name="string">Gross Amt</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='amount_untaxed']" position="after">
+                <field name="amount_tax" sum="Tax Total" string="Tax Amt" widget="monetary" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_tree_tax_amount" model="ir.ui.view">
+        <field name="name">purchase.order.list.tax.amount</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='amount_untaxed']" position="attributes">
+                <attribute name="string">Gross Amt</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='amount_untaxed']" position="after">
+                <field name="amount_tax" sum="Tax Total" string="Tax Amt" widget="monetary" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_invoice_tree_tax_amount" model="ir.ui.view">
+        <field name="name">account.move.list.tax.amount</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_invoice_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='amount_untaxed_in_currency_signed']" position="attributes">
+                <attribute name="string">Gross Amt</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='amount_tax_signed']" position="attributes">
+                <attribute name="string">Tax Amt</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Reporting / Analysis Views: Sales, Purchase, and Invoice Analysis -->
+    <record id="sale_report_view_tree_tax_amount" model="ir.ui.view">
+        <field name="name">sale.report.list.tax.amount</field>
+        <field name="model">sale.report</field>
+        <field name="inherit_id" ref="sale.sale_report_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='price_subtotal']" position="attributes">
+                <attribute name="string">Gross Amt</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='price_subtotal']" position="after">
+                <field name="tax_amount" optional="show" sum="Sum of Tax"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_order_product_pivot_tax_amount" model="ir.ui.view">
+        <field name="name">sale.report.pivot.tax.amount</field>
+        <field name="model">sale.report</field>
+        <field name="inherit_id" ref="sale.view_order_product_pivot"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_uom_qty']" position="after">
+                <field name="price_subtotal" type="measure"/>
+                <field name="tax_amount" type="measure"/>
+                <field name="price_total" type="measure"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_report_view_tree_tax_amount" model="ir.ui.view">
+        <field name="name">purchase.report.list.tax.amount</field>
+        <field name="model">purchase.report</field>
+        <field name="inherit_id" ref="purchase.purchase_report_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='untaxed_total']" position="attributes">
+                <attribute name="string">Gross Amt</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='untaxed_total']" position="after">
+                <field name="tax_amount" optional="show" widget="monetary" sum="Sum of Tax"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_pivot_tax_amount" model="ir.ui.view">
+        <field name="name">purchase.report.pivot.tax.amount</field>
+        <field name="model">purchase.report</field>
+        <field name="inherit_id" ref="purchase.view_purchase_order_pivot"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='untaxed_total']" position="after">
+                <field name="tax_amount" type="measure"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="account_invoice_report_view_tree_tax_amount" model="ir.ui.view">
+        <field name="name">account.invoice.report.list.tax.amount</field>
+        <field name="model">account.invoice.report</field>
+        <field name="inherit_id" ref="account.account_invoice_report_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='price_subtotal']" position="after">
+                <field name="tax_amount" optional="show" sum="Total"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_account_invoice_report_pivot_tax_amount" model="ir.ui.view">
+        <field name="name">account.invoice.report.pivot.tax.amount</field>
+        <field name="model">account.invoice.report</field>
+        <field name="inherit_id" ref="account.view_account_invoice_report_pivot"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='price_subtotal']" position="after">
+                <field name="tax_amount" type="measure"/>
+                <field name="price_total" type="measure"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>

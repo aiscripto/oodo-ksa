@@ -1564,3 +1564,85 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertIn("Total Amt", po_html)
         self.assertIn("22.50", po_html)
         self.assertIn("172.50", po_html)
+
+    def test_24_list_and_analysis_report_tax_amount(self):
+        Tax = self.env["account.tax"]
+        sale_tax_15 = Tax.create({
+            "name": "VAT 15% Report Sale",
+            "amount": 15.0,
+            "amount_type": "percent",
+            "type_tax_use": "sale",
+            "price_include_override": "tax_excluded",
+        })
+        purch_tax_15 = Tax.create({
+            "name": "VAT 15% Report Purchase",
+            "amount": 15.0,
+            "amount_type": "percent",
+            "type_tax_use": "purchase",
+            "price_include_override": "tax_excluded",
+        })
+
+        so = self.env["sale.order"].create({
+            "partner_id": self.customer.id,
+            "order_line": [(0, 0, {
+                "product_id": self.product.id,
+                "product_uom_qty": 2.0,
+                "price_unit": 100.0,
+                "tax_id": [(6, 0, [sale_tax_15.id])],
+            })],
+        })
+        so.action_confirm()
+        self.env.flush_all()
+        sr = self.env["sale.report"].search([("order_reference", "=", f"sale.order,{so.id}")])
+        self.assertTrue(sr)
+        self.assertAlmostEqual(sum(sr.mapped("tax_amount")), 30.0, places=2)
+
+        po = self.env["purchase.order"].create({
+            "partner_id": self.vendor_a.id,
+            "order_line": [(0, 0, {
+                "product_id": self.product.id,
+                "product_qty": 4.0,
+                "price_unit": 50.0,
+                "taxes_id": [(6, 0, [purch_tax_15.id])],
+            })],
+        })
+        po.button_confirm()
+        self.env.flush_all()
+        pr = self.env["purchase.report"].search([("order_id", "=", po.id)])
+        self.assertTrue(pr)
+        self.assertAlmostEqual(sum(pr.mapped("tax_amount")), 30.0, places=2)
+
+        inv = self.env["account.move"].create({
+            "move_type": "out_invoice",
+            "partner_id": self.customer.id,
+            "invoice_date": fields.Date.context_today(self),
+            "invoice_line_ids": [(0, 0, {
+                "product_id": self.product.id,
+                "quantity": 1.0,
+                "price_unit": 200.0,
+                "tax_ids": [(6, 0, [sale_tax_15.id])],
+            })],
+        })
+        inv.action_post()
+        self.env.flush_all()
+        ir_rec = self.env["account.invoice.report"].search([("move_id", "=", inv.id)])
+        self.assertTrue(ir_rec)
+        self.assertAlmostEqual(sum(ir_rec.mapped("tax_amount")), 30.0, places=2)
+
+        # Verify list & pivot views compile cleanly with Tax Amt
+        for view_xid in (
+            "sale.view_quotation_tree",
+            "sale.view_order_tree",
+            "purchase.purchase_order_kpis_tree",
+            "purchase.purchase_order_view_tree",
+            "account.view_out_invoice_tree",
+            "account.view_in_invoice_bill_tree",
+            "sale.sale_report_view_tree",
+            "sale.view_order_product_pivot",
+            "purchase.purchase_report_view_tree",
+            "purchase.view_purchase_order_pivot",
+            "account.account_invoice_report_view_tree",
+            "account.view_account_invoice_report_pivot",
+        ):
+            arch = self.env.ref(view_xid).get_combined_arch()
+            self.assertIn("Tax Amt" if "pivot" not in view_xid else "tax_amount", arch)

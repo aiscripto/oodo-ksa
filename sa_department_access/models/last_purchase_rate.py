@@ -1,4 +1,5 @@
 from odoo import api, fields, models
+from odoo.tools import SQL
 
 
 class ProductProduct(models.Model):
@@ -656,3 +657,51 @@ class StockReturnPickingLine(models.TransientModel):
                 target_currency=company.currency_id,
                 company=company,
             )
+
+
+class SaleReport(models.Model):
+    _inherit = "sale.report"
+
+    tax_amount = fields.Monetary(string="Tax Amt", readonly=True)
+
+    def _select_additional_fields(self):
+        res = super()._select_additional_fields()
+        res["tax_amount"] = f"""
+            CASE WHEN l.product_id IS NOT NULL THEN SUM((l.price_total - l.price_subtotal)
+                / {self._case_value_or_one('s.currency_rate')}
+                * {self._case_value_or_one('account_currency_table.rate')}
+                ) ELSE 0
+            END"""
+        return res
+
+
+class PurchaseReport(models.Model):
+    _inherit = "purchase.report"
+
+    tax_amount = fields.Float(string="Tax Amt", readonly=True)
+
+    def _select(self) -> SQL:
+        return SQL(
+            """
+            %s,
+            sum((l.price_total - l.price_subtotal) / COALESCE(po.currency_rate, 1.0))::decimal(16,2) * account_currency_table.rate as tax_amount
+            """,
+            super()._select(),
+        )
+
+
+class AccountInvoiceReport(models.Model):
+    _inherit = "account.invoice.report"
+
+    tax_amount = fields.Float(string="Tax Amt", readonly=True)
+
+    @api.model
+    def _select(self) -> SQL:
+        return SQL(
+            """
+            %s,
+            (line.price_total - line.price_subtotal) * (CASE WHEN move.move_type IN ('in_invoice','out_refund','in_receipt') THEN -1 ELSE 1 END)
+                AS tax_amount
+            """,
+            super()._select(),
+        )
