@@ -1800,3 +1800,88 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertAlmostEqual(bill.amount_total, 207.0, places=2)
         Form(bill)
         Form(wiz)
+
+    def test_27_product_auto_translate(self):
+        from unittest.mock import MagicMock, patch
+
+        # Ensure Arabic and English are active in test env
+        ar_lang = self.env["res.lang"].with_context(active_test=False).search([("code", "like", "ar%")], limit=1)
+        if ar_lang and not ar_lang.active:
+            ar_lang.write({"active": True})
+        en_lang = self.env["res.lang"].with_context(active_test=False).search([("code", "like", "en%")], limit=1)
+        if en_lang and not en_lang.active:
+            en_lang.write({"active": True})
+
+        def _fake_get(url, params=None, **kwargs):
+            resp = MagicMock()
+            resp.status_code = 200
+            q = (params or {}).get("q", "")
+            lp = (params or {}).get("langpair", "")
+            mapping = {
+                ("Copper Pipe 1/2 Inch", "en|ar"): "ماسورة نحاس 1/2 بوصة",
+                ("شريط كهربائي 48 مم", "ar|en"): "Electrical Tape 48 MM",
+                ("Brass Valve 3/4", "en|ar"): "صمام نحاس 3/4",
+                ("Legacy Item EN", "en|ar"): "صنف قديم إنجليزي",
+            }
+            if (q, lp) in mapping:
+                resp.json.return_value = {
+                    "responseStatus": 200,
+                    "quotaFinished": False,
+                    "responseData": {"translatedText": mapping[(q, lp)]},
+                }
+            else:
+                resp.status_code = 500
+                resp.json.return_value = {}
+            return resp
+
+        with patch("odoo.addons.sa_department_access.models.product_auto_translate.requests.get", side_effect=_fake_get):
+            # 1. Create in English -> automatically translated to Arabic
+            t1 = self.env["product.template"].with_context(lang="en_US").create({
+                "name": "Copper Pipe 1/2 Inch",
+                "type": "consu",
+            })
+            self.assertEqual(t1.with_context(lang="en_US").name, "Copper Pipe 1/2 Inch")
+            self.assertEqual(t1.with_context(lang="ar_001").name, "ماسورة نحاس 1/2 بوصة")
+
+            # 2. Create in Arabic while UI is English -> keeps Arabic in AR and puts English in EN
+            t2 = self.env["product.template"].with_context(lang="en_US").create({
+                "name": "شريط كهربائي 48 مم",
+                "type": "consu",
+            })
+            self.assertEqual(t2.with_context(lang="ar_001").name, "شريط كهربائي 48 مم")
+            self.assertEqual(t2.with_context(lang="en_US").name, "Electrical Tape 48 MM")
+
+            # 3. Create via product.product variant model & rename via write()
+            p3 = self.env["product.product"].with_context(lang="ar_001").create({
+                "name": "Brass Valve 3/4",
+                "type": "consu",
+            })
+            self.assertEqual(p3.with_context(lang="en_US").name, "Brass Valve 3/4")
+            self.assertEqual(p3.with_context(lang="ar_001").name, "صمام نحاس 3/4")
+
+            # Editing price must NOT touch translations
+            t1.update_field_translations("name", {"ar_001": "ماسورة نحاس مخصصة"})
+            t1.write({"list_price": 55.0})
+            self.assertEqual(t1.with_context(lang="ar_001").name, "ماسورة نحاس مخصصة")
+
+            # 4. Existing untranslated product + Bulk server action (Action -> Auto-Translate EN <-> AR)
+            t4 = self.env["product.template"].with_context(sa_skip_auto_translate=True).create({
+                "name": "Legacy Item EN",
+                "type": "consu",
+            })
+            act = (t1 | t4).action_auto_translate_names()
+            self.assertEqual(act["tag"], "display_notification")
+            self.assertEqual(t4.with_context(lang="ar_001").name, "صنف قديم إنجليزي")
+            # Manual custom Arabic on t1 must stay intact when running bulk action
+            self.assertEqual(t1.with_context(lang="ar_001").name, "ماسورة نحاس مخصصة")
+
+            # 5. Graceful fallback when translation service errors/times out
+            t5 = self.env["product.template"].create({
+                "name": "Untranslated Fallback Item",
+                "type": "consu",
+            })
+            self.assertEqual(t5.name, "Untranslated Fallback Item")
+
+        # Verify server actions exist
+        self.assertTrue(self.env.ref("sa_department_access.action_product_template_auto_translate"))
+        self.assertTrue(self.env.ref("sa_department_access.action_product_product_auto_translate"))

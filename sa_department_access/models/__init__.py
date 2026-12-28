@@ -15,3 +15,4 @@ from . import partner_type
 from . import serial_number_support
 from . import whatsapp_send
 from . import purchase_discount
+from . import product_auto_translate
