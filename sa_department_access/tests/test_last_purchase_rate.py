@@ -1821,7 +1821,7 @@ class TestLastPurchaseRate(TransactionCase):
                 ("Copper Pipe 1/2 Inch", "en|ar"): "ماسورة نحاس 1/2 بوصة",
                 ("شريط كهربائي 48 مم", "ar|en"): "Electrical Tape 48 MM",
                 ("Brass Valve 3/4", "en|ar"): "صمام نحاس 3/4",
-                ("Legacy Item EN", "en|ar"): "صنف قديم إنجليزي",
+                ("Legacy Old Item", "en|ar"): "صنف قديم",
                 ("Screw PCS", "en|ar"): "عدد اللوالب",
                 ("Tape YRD", "en|ar"): "شريط",
                 ("Bolt 20 PCS", "en|ar"): "برغي 20 قطعة",
@@ -1870,12 +1870,12 @@ class TestLastPurchaseRate(TransactionCase):
 
             # 4. Existing untranslated product + Bulk server action (Action -> Auto-Translate EN <-> AR)
             t4 = self.env["product.template"].with_context(sa_skip_auto_translate=True).create({
-                "name": "Legacy Item EN",
+                "name": "Legacy Old Item",
                 "type": "consu",
             })
             act = (t1 | t4).action_auto_translate_names()
             self.assertEqual(act["tag"], "display_notification")
-            self.assertEqual(t4.with_context(lang="ar_001").name, "صنف قديم إنجليزي")
+            self.assertEqual(t4.with_context(lang="ar_001").name, "صنف قديم")
             # Manual custom Arabic on t1 must stay intact when running bulk action
             self.assertEqual(t1.with_context(lang="ar_001").name, "ماسورة نحاس مخصصة")
 
