@@ -1460,6 +1460,7 @@ class TestLastPurchaseRate(TransactionCase):
                 (0, 0, {
                     "display_type": "line_note",
                     "name": "Note Line",
+                    "product_qty": 0.0,
                 }),
             ],
         })
