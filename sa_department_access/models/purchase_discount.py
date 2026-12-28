@@ -50,7 +50,7 @@ def _get_or_create_discount_product(env, company, kind="purchase"):
 def _compute_discount_line_specs(lines, discount_product, qty_attr, tax_attr, discount_type, discount_percentage, discount_amount, discount_dp):
     """Return list of (taxes, amount, description) tuples grouped by tax set."""
     eligible = lines.filtered(
-        lambda l: not l.display_type
+        lambda l: l.display_type in (False, "product")
         and l.product_id != discount_product
         and getattr(l, qty_attr)
         and l.price_unit
@@ -300,7 +300,7 @@ class AccountMoveDiscount(models.TransientModel):
         if self.discount_type == "aml_discount":
             disc_products = self.company_id.purchase_discount_product_id | self.company_id.sale_discount_product_id
             lines = move.invoice_line_ids.filtered(
-                lambda l: not l.display_type and l.product_id not in disc_products
+                lambda l: l.display_type in (False, "product") and l.product_id not in disc_products
             )
             lines.write({"discount": self.discount_percentage * 100.0})
         else:
