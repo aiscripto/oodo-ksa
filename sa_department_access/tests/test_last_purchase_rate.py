@@ -1615,7 +1615,7 @@ class TestLastPurchaseRate(TransactionCase):
         inv = self.env["account.move"].create({
             "move_type": "out_invoice",
             "partner_id": self.customer.id,
-            "invoice_date": fields.Date.context_today(self),
+            "invoice_date": fields.Date.context_today(self.env.user),
             "invoice_line_ids": [(0, 0, {
                 "product_id": self.product.id,
                 "quantity": 1.0,
