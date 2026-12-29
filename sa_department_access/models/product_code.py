@@ -76,14 +76,18 @@ def _find_duplicate_products(env, name=False, default_code=False, barcode=False,
     norm_name = _normalize_product_text(name)
     if norm_name:
         tokens = [t for t in norm_name.split() if len(t) >= 2]
-        domain = [("id", "not in", excl)] if excl else []
-        if tokens:
-            ascii_tokens = [t for t in tokens if t.isascii()]
-            if ascii_tokens:
-                longest = max(ascii_tokens, key=len)
-                domain = domain + [("name", "ilike", longest)]
-        for cand in tmpl_model.search(domain):
-            if _normalize_product_text(cand.name) == norm_name:
+        active_langs = env["res.lang"].sudo().search([("active", "=", True)]).mapped("code") or [env.lang or "en_US"]
+        base_domain = [("id", "not in", excl)] if excl else []
+        ascii_tokens = [t for t in tokens if t.isascii()]
+        candidates = tmpl_model
+        if ascii_tokens:
+            longest = max(ascii_tokens, key=len)
+            for lc in active_langs:
+                candidates |= tmpl_model.with_context(lang=lc).search(base_domain + [("name", "ilike", longest)])
+        else:
+            candidates |= tmpl_model.search(base_domain)
+        for cand in candidates:
+            if any(_normalize_product_text(cand.with_context(lang=lc).name) == norm_name for lc in active_langs):
                 _add(cand, _("Same Name"))
 
     raw_code = (default_code or "").strip()
@@ -172,37 +176,45 @@ class ProductTemplate(models.Model):
         if len(raw_q) < 2 and not raw_code and not raw_barcode:
             return []
 
-        or_clauses = []
+        exact_or_clauses = []
         if len(raw_q) >= 2:
-            or_clauses.append([("name", "ilike", raw_q)])
+            exact_or_clauses.append([("name", "ilike", raw_q)])
+        if raw_code:
+            exact_or_clauses.append([("default_code", "=ilike", raw_code)])
+            exact_or_clauses.append([("barcode", "=", raw_code)])
+        if raw_barcode:
+            exact_or_clauses.append([("barcode", "=", raw_barcode)])
+            exact_or_clauses.append([("default_code", "=ilike", raw_barcode)])
+
+        or_clauses = list(exact_or_clauses)
         for tok in tokens:
             or_clauses.append([("name", "ilike", tok)])
             or_clauses.append([("default_code", "ilike", tok)])
             or_clauses.append([("barcode", "ilike", tok)])
-        if raw_code:
-            or_clauses.append([("default_code", "=ilike", raw_code)])
-            or_clauses.append([("barcode", "=", raw_code)])
-        if raw_barcode:
-            or_clauses.append([("barcode", "=", raw_barcode)])
-            or_clauses.append([("default_code", "=ilike", raw_barcode)])
 
         if not or_clauses:
             return []
 
-        # Combine clauses with OR
-        domain = []
-        for _ in range(len(or_clauses) - 1):
-            domain.append("|")
-        for clause in or_clauses:
-            domain.extend(clause)
+        def _combine_or(clauses):
+            dom = []
+            for _ in range(len(clauses) - 1):
+                dom.append("|")
+            for c in clauses:
+                dom.extend(c)
+            if exclude_tmpl_id:
+                dom = ["&", ("id", "!=", int(exclude_tmpl_id))] + dom
+            return dom
 
-        if exclude_tmpl_id:
-            domain = ["&", ("id", "!=", int(exclude_tmpl_id))] + domain
+        active_langs = self.env["res.lang"].sudo().search([("active", "=", True)]).mapped("code") or [
+            self.env.lang or "en_US"
+        ]
+        candidates = self.env["product.template"]
+        if exact_or_clauses:
+            for lc in active_langs:
+                candidates |= self.with_context(active_test=False, lang=lc).search(_combine_or(exact_or_clauses), limit=40)
 
-        candidates = (
-            self.with_context(active_test=False)
-            .search(domain, limit=80)
-        )
+        for lc in active_langs:
+            candidates |= self.with_context(active_test=False, lang=lc).search(_combine_or(or_clauses), limit=80)
 
         # Also catch Arabic Alef/Teh-Marbuta variations missed by SQL ilike when query is >= 3 chars
         if len(norm_q) >= 3 and len(candidates) < 20:
@@ -215,7 +227,6 @@ class ProductTemplate(models.Model):
 
         scored = []
         for tmpl in candidates:
-            norm_name = _normalize_product_text(tmpl.name)
             t_code = (tmpl.default_code or "").strip()
             t_bc = (tmpl.barcode or "").strip()
 
@@ -223,33 +234,41 @@ class ProductTemplate(models.Model):
                 (raw_code and (t_code.lower() == raw_code.lower() or t_bc.lower() == raw_code.lower()))
                 or (raw_barcode and (t_bc.lower() == raw_barcode.lower() or t_code.lower() == raw_barcode.lower()))
             )
-            exact_name = bool(norm_q and norm_name == norm_q)
 
-            haystack = f"{norm_name} {t_code.lower()} {t_bc.lower()}"
-            hits = sum(1 for tok in meaningful_tokens if tok in haystack)
+            best_score = 0
+            best_match_type = None
+            for lc in active_langs:
+                norm_name = _normalize_product_text(tmpl.with_context(lang=lc).name)
+                exact_name = bool(norm_q and norm_name == norm_q)
+                haystack = f"{norm_name} {t_code.lower()} {t_bc.lower()}"
+                hits = sum(1 for tok in meaningful_tokens if tok in haystack)
 
-            match_type = None
-            score = 0
-            if exact_name:
-                match_type = "exact"
-                score = 100
-            elif code_match:
-                match_type = "code"
-                score = 95
-            elif norm_q and len(norm_q) >= 2 and norm_q in norm_name:
-                match_type = "high" if len(meaningful_tokens) >= 2 else "similar"
-                score = 88 if len(meaningful_tokens) >= 2 else 72
-            elif meaningful_tokens and hits >= min_hits:
-                ratio = hits / len(meaningful_tokens)
-                if hits == len(meaningful_tokens):
-                    match_type = "high"
-                    score = 82
-                elif ratio >= 0.5:
-                    match_type = "similar"
-                    score = int(45 + ratio * 30)
+                cand_type = None
+                cand_score = 0
+                if exact_name:
+                    cand_type = "exact"
+                    cand_score = 100
+                elif code_match:
+                    cand_type = "code"
+                    cand_score = 95
+                elif norm_q and len(norm_q) >= 2 and norm_q in norm_name:
+                    cand_type = "high" if len(meaningful_tokens) >= 2 else "similar"
+                    cand_score = 88 if len(meaningful_tokens) >= 2 else 72
+                elif meaningful_tokens and hits >= min_hits:
+                    ratio = hits / len(meaningful_tokens)
+                    if hits == len(meaningful_tokens):
+                        cand_type = "high"
+                        cand_score = 82
+                    elif ratio >= 0.5:
+                        cand_type = "similar"
+                        cand_score = int(45 + ratio * 30)
 
-            if match_type:
-                scored.append((score, tmpl.qty_available or 0.0, tmpl, match_type))
+                if cand_score > best_score:
+                    best_score = cand_score
+                    best_match_type = cand_type
+
+            if best_match_type:
+                scored.append((best_score, tmpl.qty_available or 0.0, tmpl, best_match_type))
 
         scored.sort(key=lambda item: (-item[0], -item[1], item[2].id))
         company_currency = self.env.company.currency_id

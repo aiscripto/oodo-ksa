@@ -2023,7 +2023,7 @@ class TestLastPurchaseRate(TransactionCase):
         self.customer.lang = "en_US"
         self.vendor_a.lang = "en_US"
 
-        prod = self.env["product.product"].with_context(skip_auto_translate=True, lang="en_US").create({
+        prod = self.env["product.product"].with_context(sa_skip_auto_translate=True, lang="en_US").create({
             "name": "English Valve Item",
             "default_code": "998877",
             "type": "consu",
@@ -2031,7 +2031,7 @@ class TestLastPurchaseRate(TransactionCase):
             "list_price": 50.0,
             "standard_price": 30.0,
         })
-        prod.product_tmpl_id.with_context(skip_auto_translate=True, lang=ar_code).write({
+        prod.product_tmpl_id.with_context(sa_skip_auto_translate=True, lang=ar_code).write({
             "name": "صمام عربي للاختبار",
         })
 
