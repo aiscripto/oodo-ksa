@@ -2100,23 +2100,25 @@ class TestLastPurchaseRate(TransactionCase):
         )
 
         # Customer Portal / Preview templates render items in active selected language
+        from odoo.tools import is_html_empty
+
         so_portal_ar = self.env["ir.qweb"]._render(
             "sale.sale_order_portal_content",
-            {"sale_order": so.with_context(lang=ar_code)},
+            {"sale_order": so.with_context(lang=ar_code), "is_html_empty": is_html_empty},
         )
         self.assertIn("صمام عربي للاختبار", so_portal_ar)
         self.assertNotIn("English Valve Item", so_portal_ar)
 
         so_portal_en = self.env["ir.qweb"]._render(
             "sale.sale_order_portal_content",
-            {"sale_order": so.with_context(lang="en_US")},
+            {"sale_order": so.with_context(lang="en_US"), "is_html_empty": is_html_empty},
         )
         self.assertIn("English Valve Item", so_portal_en)
         self.assertNotIn("صمام عربي للاختبار", so_portal_en)
 
         po_portal_ar = self.env["ir.qweb"]._render(
             "purchase.purchase_order_portal_content",
-            {"order": po.with_context(lang=ar_code)},
+            {"order": po.with_context(lang=ar_code), "is_html_empty": is_html_empty},
         )
         self.assertIn("صمام عربي للاختبار", po_portal_ar)
         self.assertNotIn("English Valve Item", po_portal_ar)
