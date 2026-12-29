@@ -17,3 +17,4 @@ from . import whatsapp_send
 from . import purchase_discount
 from . import product_auto_translate
 from . import purchase_order
+from . import report_lang

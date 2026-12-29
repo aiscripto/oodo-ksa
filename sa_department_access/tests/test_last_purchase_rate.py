@@ -2012,3 +2012,89 @@ class TestLastPurchaseRate(TransactionCase):
         with Form(so) as so_form:
             so_form.partner_shipping_id = self.env["res.partner"]
             self.assertEqual(so_form.partner_shipping_id, deliv_child)
+
+    def test_29_print_report_selected_language(self):
+        ar_lang = self.env["res.lang"].with_context(active_test=False).search([("code", "like", "ar%")], limit=1)
+        if ar_lang and not ar_lang.active:
+            self.env["res.lang"]._activate_lang(ar_lang.code)
+        ar_code = ar_lang.code if ar_lang else "ar_001"
+
+        # Partners stay in English (en_US) while user selects Arabic when printing
+        self.customer.lang = "en_US"
+        self.vendor_a.lang = "en_US"
+
+        prod = self.env["product.product"].with_context(skip_auto_translate=True, lang="en_US").create({
+            "name": "English Valve Item",
+            "default_code": "998877",
+            "type": "consu",
+            "is_storable": True,
+            "list_price": 50.0,
+            "standard_price": 30.0,
+        })
+        prod.product_tmpl_id.with_context(skip_auto_translate=True, lang=ar_code).write({
+            "name": "صمام عربي للاختبار",
+        })
+
+        # Create Sale Order, Purchase Order, and Invoice in English (so line.name holds English snapshot)
+        so = self.env["sale.order"].with_context(lang="en_US").create({
+            "partner_id": self.customer.id,
+            "order_line": [(0, 0, {
+                "product_id": prod.id,
+                "name": "[998877] English Valve Item",
+                "product_uom_qty": 2.0,
+                "price_unit": 50.0,
+            })],
+        })
+        po = self.env["purchase.order"].with_context(lang="en_US").create({
+            "partner_id": self.vendor_a.id,
+            "order_line": [(0, 0, {
+                "product_id": prod.id,
+                "name": "[998877] English Valve Item",
+                "product_qty": 3.0,
+                "price_unit": 30.0,
+            })],
+        })
+        inv = self.env["account.move"].with_context(lang="en_US").create({
+            "move_type": "out_invoice",
+            "partner_id": self.customer.id,
+            "invoice_date": fields.Date.context_today(self.env.user),
+            "invoice_line_ids": [(0, 0, {
+                "product_id": prod.id,
+                "name": "[998877] English Valve Item",
+                "quantity": 2.0,
+                "price_unit": 50.0,
+            })],
+        })
+
+        Report = self.env["ir.actions.report"].with_context(lang=ar_code)
+        for rep_name, doc_ids in (
+            ("sale.report_saleorder", so.ids),
+            ("purchase.report_purchaseorder", po.ids),
+            ("purchase.report_purchasequotation", po.ids),
+            ("account.report_invoice", inv.ids),
+        ):
+            html = Report._render_qweb_html(rep_name, doc_ids)[0].decode("utf-8")
+            self.assertIn("صمام عربي للاختبار", html, msg=rep_name)
+            self.assertNotIn("English Valve Item", html, msg=rep_name)
+
+        # Switching back to English prints items in English
+        ReportEn = self.env["ir.actions.report"].with_context(lang="en_US")
+        for rep_name, doc_ids in (
+            ("sale.report_saleorder", so.ids),
+            ("purchase.report_purchaseorder", po.ids),
+            ("purchase.report_purchasequotation", po.ids),
+            ("account.report_invoice", inv.ids),
+        ):
+            html = ReportEn._render_qweb_html(rep_name, doc_ids)[0].decode("utf-8")
+            self.assertIn("English Valve Item", html, msg=rep_name)
+            self.assertNotIn("صمام عربي للاختبار", html, msg=rep_name)
+
+        # Discount lines & custom multi-line notes remain intact
+        inv_note_line = self.env["account.move.line"].new({
+            "product_id": prod.id,
+            "name": "[998877] English Valve Item\nCustom Warranty Note",
+        })
+        self.assertEqual(
+            inv.with_context(lang=ar_code)._get_print_line_description(inv_note_line),
+            "[998877] صمام عربي للاختبار\nCustom Warranty Note",
+        )

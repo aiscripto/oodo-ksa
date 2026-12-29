@@ -28,6 +28,7 @@
         "views/whatsapp_send_views.xml",
         "views/purchase_discount_views.xml",
         "views/product_auto_translate_views.xml",
+        "views/report_lang_views.xml",
     ],
     "assets": {
         "web.assets_frontend": [
