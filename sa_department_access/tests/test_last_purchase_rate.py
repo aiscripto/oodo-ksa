@@ -2122,3 +2122,11 @@ class TestLastPurchaseRate(TransactionCase):
         )
         self.assertIn("صمام عربي للاختبار", po_portal_ar)
         self.assertNotIn("English Valve Item", po_portal_ar)
+
+        # Item code always renders separately in a right-aligned cell (after product name in LTR inner table)
+        for rendered in (so_portal_ar, so_portal_en, po_portal_ar):
+            self.assertIn("sa_print_line_table", rendered)
+            self.assertIn("[998877]", rendered)
+            name_idx = rendered.find("صمام عربي للاختبار") if "صمام عربي للاختبار" in rendered else rendered.find("English Valve Item")
+            code_idx = rendered.find("[998877]")
+            self.assertTrue(0 <= name_idx < code_idx)

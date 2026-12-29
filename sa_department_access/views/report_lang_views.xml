@@ -1,5 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Reusable print/portal description renderer: keeps [item code] strictly on the right side -->
+    <template id="sa_print_line_description">
+        <t t-if="parts.get('code')">
+            <table class="sa_print_line_table"
+                   style="width: 100%; border-collapse: collapse; border: 0 !important; margin: 0 !important; padding: 0 !important; direction: ltr; background: transparent !important;">
+                <tr style="border: 0 !important; background: transparent !important;">
+                    <td style="border: 0 !important; padding: 0 !important; vertical-align: top; text-align: start; background: transparent !important;" dir="auto">
+                        <span t-out="parts['name']" t-options="{'widget': 'text'}"/>
+                    </td>
+                    <td style="border: 0 !important; padding: 0 0 0 8px !important; vertical-align: top; text-align: right; white-space: nowrap; width: 1%; direction: ltr; background: transparent !important;">
+                        <span>[<t t-out="parts['code']"/>]</span>
+                    </td>
+                </tr>
+            </table>
+        </t>
+        <t t-else="">
+            <span t-out="parts['name']" t-options="{'widget': 'text'}" dir="auto"/>
+        </t>
+        <div t-if="parts.get('extra')" style="font-size: 0.9em;" dir="auto">
+            <span t-out="parts['extra']" t-options="{'widget': 'text'}"/>
+        </div>
+    </template>
+
     <!-- Print Sales Quotations, Sales Orders, and Pro-Forma Invoices in the user's selected language -->
     <template id="report_saleorder_raw_selected_lang" inherit_id="sale.report_saleorder_raw">
         <xpath expr="//t[@t-call='sale.report_saleorder_document']" position="attributes">
@@ -18,7 +41,8 @@
             <attribute name="t-value">doc.with_context(lang=doc._get_selected_print_lang())</attribute>
         </xpath>
         <xpath expr="//td[@name='td_name']/span[@t-field='line.name']" position="replace">
-            <span t-out="doc._get_print_line_description(line)" t-options="{'widget': 'text'}"/>
+            <t t-set="parts" t-value="doc._get_print_line_parts(line)"/>
+            <t t-call="sa_department_access.sa_print_line_description"/>
         </xpath>
     </template>
 
@@ -34,7 +58,8 @@
             <attribute name="t-value">o.with_context(lang=o._get_selected_print_lang())</attribute>
         </xpath>
         <xpath expr="//td[@id='product']/span[@t-field='line.name']" position="replace">
-            <span t-out="o._get_print_line_description(line)" t-options="{'widget': 'text'}"/>
+            <t t-set="parts" t-value="o._get_print_line_parts(line)"/>
+            <t t-call="sa_department_access.sa_print_line_description"/>
         </xpath>
     </template>
 
@@ -50,7 +75,8 @@
             <attribute name="t-value">o.with_context(lang=o._get_selected_print_lang())</attribute>
         </xpath>
         <xpath expr="//td[@id='product']/span[@t-field='order_line.name']" position="replace">
-            <span t-out="o._get_print_line_description(order_line)" t-options="{'widget': 'text'}"/>
+            <t t-set="parts" t-value="o._get_print_line_parts(order_line)"/>
+            <t t-call="sa_department_access.sa_print_line_description"/>
         </xpath>
     </template>
 
@@ -63,20 +89,49 @@
 
     <template id="report_invoice_document_selected_lang" inherit_id="account.report_invoice_document">
         <xpath expr="//td[@name='account_invoice_line_name']/span[@t-field='line.name']" position="replace">
-            <span t-out="o._get_print_line_description(line)" t-options="{'widget': 'text'}" dir="auto"/>
+            <t t-set="parts" t-value="o._get_print_line_parts(line)"/>
+            <t t-call="sa_department_access.sa_print_line_description"/>
         </xpath>
     </template>
 
-    <!-- Customer Portal / Preview: render item names in the active selected language -->
+    <!-- Customer Portal / Preview: render item names with code on the right in selected language -->
     <template id="sale_order_portal_content_selected_lang" inherit_id="sale.sale_order_portal_content">
         <xpath expr="//td[@id='product_name']/span[@t-field='line.name']" position="replace">
-            <span t-out="sale_order._get_print_line_description(line)" t-options="{'widget': 'text'}" dir="auto"/>
+            <t t-set="parts" t-value="sale_order._get_print_line_parts(line)"/>
+            <t t-call="sa_department_access.sa_print_line_description"/>
         </xpath>
     </template>
 
     <template id="purchase_order_portal_content_selected_lang" inherit_id="purchase.purchase_order_portal_content">
         <xpath expr="//td[@id='product_name']/span[@t-field='line.name']" position="replace">
-            <span t-out="order._get_print_line_description(line)" t-options="{'widget': 'text'}" dir="auto"/>
+            <t t-set="parts" t-value="order._get_print_line_parts(line)"/>
+            <t t-call="sa_department_access.sa_print_line_description"/>
+        </xpath>
+    </template>
+
+    <!-- Delivery Slip PDF: keep product code on the right side -->
+    <template id="report_delivery_document_product_code_right" inherit_id="stock.report_delivery_document">
+        <xpath expr="//span[@t-field='move.product_id']" position="replace">
+            <t t-set="parts" t-value="o._get_print_product_parts(move.product_id)"/>
+            <t t-call="sa_department_access.sa_print_line_description"/>
+        </xpath>
+        <xpath expr="//span[@t-field='bo_line.product_id']" position="replace">
+            <t t-set="parts" t-value="o._get_print_product_parts(bo_line.product_id)"/>
+            <t t-call="sa_department_access.sa_print_line_description"/>
+        </xpath>
+    </template>
+
+    <template id="stock_report_delivery_has_serial_move_line_code_right" inherit_id="stock.stock_report_delivery_has_serial_move_line">
+        <xpath expr="//span[@t-field='move_line.product_id']" position="replace">
+            <t t-set="parts" t-value="move_line.picking_id._get_print_product_parts(move_line.product_id)"/>
+            <t t-call="sa_department_access.sa_print_line_description"/>
+        </xpath>
+    </template>
+
+    <template id="stock_report_delivery_aggregated_move_lines_code_right" inherit_id="stock.stock_report_delivery_aggregated_move_lines">
+        <xpath expr="//span[contains(@t-esc, 'aggregated_lines') and contains(@t-esc, 'name')]" position="replace">
+            <t t-set="parts" t-value="o._get_print_product_parts(aggregated_lines[line].get('product'), aggregated_lines[line]['name'])"/>
+            <t t-call="sa_department_access.sa_print_line_description"/>
         </xpath>
     </template>
 </odoo>

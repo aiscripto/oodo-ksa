@@ -239,7 +239,8 @@
                                         <span t-out="line.sr_no"/>
                                     </td>
                                     <td name="account_invoice_line_name" style="border: 1px solid #333; padding: 4px 6px; vertical-align: middle;">
-                                        <span t-out="o._get_print_line_description(line)" t-options="{'widget': 'text'}" dir="auto"/>
+                                        <t t-set="parts" t-value="o._get_print_line_parts(line)"/>
+                                        <t t-call="sa_department_access.sa_print_line_description"/>
                                         <div t-if="line.serial_no_display" style="font-size: 10px; color: #444;">
                                             S/N: <span t-out="line.serial_no_display"/>
                                         </div>
