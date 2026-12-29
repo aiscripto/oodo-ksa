@@ -87,7 +87,7 @@
                 <field name="sr_no" string="Sr.#" width="38px" readonly="1" optional="show"/>
             </xpath>
             <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_id']" position="after">
-                <field name="serial_no_display" string="Serial / Lot" width="130px" optional="show"/>
+                <field name="serial_no_display" string="Serial / Lot" width="125px" optional="show"/>
             </xpath>
         </field>
     </record>

@@ -457,6 +457,25 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertEqual(pick_labels["quantity"], "Quantity")
         self.assertEqual(pick_labels["product_uom"], "Unit")
 
+        # Verify consistent fixed widths across PO, SO, Invoice, and Picking line tables
+        for model_name, field_name, qty_col in (
+            ("sale.order", "order_line", "product_uom_qty"),
+            ("purchase.order", "order_line", "product_qty"),
+            ("account.move", "invoice_line_ids", "quantity"),
+            ("stock.picking", "move_ids_without_package", "quantity"),
+        ):
+            arch = self.env[model_name].get_view(view_type="form")["arch"]
+            doc = etree.fromstring(arch.encode("utf-8"))
+            widths = {
+                n.get("name"): n.get("width")
+                for n in doc.xpath(f"//field[@name='{field_name}']//list/field")
+                if n.get("column_invisible") != "True" and n.get("width")
+            }
+            self.assertEqual(widths.get("sr_no"), "38px", msg=model_name)
+            self.assertEqual(widths.get("stock_in_hand"), "64px", msg=model_name)
+            self.assertEqual(widths.get(qty_col), "64px", msg=model_name)
+            self.assertEqual(widths.get("serial_no_display"), "125px", msg=model_name)
+
         # 4. Functional cost, margin, and LSR computations on invoice & PO lines
         self.product.with_company(self.company).standard_price = 12.0
         cust = self.env["res.partner"].create({"name": "Uniform Col Cust", "customer_rank": 1})
@@ -1153,6 +1172,24 @@ class TestLastPurchaseRate(TransactionCase):
         inv_html, _ = self.env["ir.actions.report"]._render_qweb_html("account.account_invoices", inv.ids)
         self.assertIn(b"Sr.#", inv_html)
         self.assertIn(b"SN-PUMP-001", inv_html)
+
+        # 3. 100+ items retain continuous Sr.# numbering across pages (no reset at offset 40 / 80)
+        bulk_po = self.env["purchase.order"].create({
+            "partner_id": vendor.id,
+            "order_line": [
+                (0, 0, {
+                    "product_id": self.product.id,
+                    "product_qty": 1.0,
+                    "price_unit": 10.0,
+                    "sequence": idx + 1,
+                })
+                for idx in range(100)
+            ],
+        })
+        self.assertEqual([l.sr_no for l in bulk_po.order_line], [str(i) for i in range(1, 101)])
+        self.assertEqual(bulk_po.order_line[40].sr_no, "41")
+        self.assertEqual(bulk_po.order_line[80].sr_no, "81")
+        self.assertEqual(bulk_po.order_line[99].sr_no, "100")
 
         # Verify moving a product row up/down via sequence automatically renumbers sr_no
         line_first = so.order_line[1]

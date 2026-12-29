@@ -71,6 +71,12 @@
                 <attribute name="string">Quantity</attribute>
                 <attribute name="width">64px</attribute>
             </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='qty_received']" position="attributes">
+                <attribute name="width">64px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='qty_invoiced']" position="attributes">
+                <attribute name="width">64px</attribute>
+            </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='product_uom'][not(@column_invisible)]" position="attributes">
                 <attribute name="string">Unit</attribute>
                 <attribute name="width">52px</attribute>
@@ -120,6 +126,12 @@
                 <attribute name="string">Quantity</attribute>
                 <attribute name="width">64px</attribute>
             </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='qty_delivered']" position="attributes">
+                <attribute name="width">64px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']//list//field[@name='qty_invoiced']" position="attributes">
+                <attribute name="width">64px</attribute>
+            </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='product_uom'][not(@column_invisible)]" position="attributes">
                 <attribute name="string">Unit</attribute>
                 <attribute name="width">52px</attribute>
@@ -150,6 +162,7 @@
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='discount']" position="attributes">
                 <attribute name="optional">hide</attribute>
+                <attribute name="width">54px</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']//list//field[@name='price_subtotal'][not(@optional)]" position="attributes">
                 <attribute name="column_invisible">True</attribute>
@@ -172,10 +185,10 @@
                 <attribute name="optional">hide</attribute>
             </xpath>
             <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_uom_qty']" position="attributes">
-                <attribute name="width">68px</attribute>
+                <attribute name="width">64px</attribute>
             </xpath>
             <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='quantity']" position="attributes">
-                <attribute name="width">68px</attribute>
+                <attribute name="width">64px</attribute>
             </xpath>
             <xpath expr="//field[@name='move_ids_without_package']//list//field[@name='product_uom'][not(@column_invisible)]" position="attributes">
                 <attribute name="width">52px</attribute>
