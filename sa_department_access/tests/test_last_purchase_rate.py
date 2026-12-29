@@ -2098,3 +2098,25 @@ class TestLastPurchaseRate(TransactionCase):
             inv.with_context(lang=ar_code)._get_print_line_description(inv_note_line),
             "[998877] صمام عربي للاختبار\nCustom Warranty Note",
         )
+
+        # Customer Portal / Preview templates render items in active selected language
+        so_portal_ar = self.env["ir.qweb"]._render(
+            "sale.sale_order_portal_content",
+            {"sale_order": so.with_context(lang=ar_code)},
+        )
+        self.assertIn("صمام عربي للاختبار", so_portal_ar)
+        self.assertNotIn("English Valve Item", so_portal_ar)
+
+        so_portal_en = self.env["ir.qweb"]._render(
+            "sale.sale_order_portal_content",
+            {"sale_order": so.with_context(lang="en_US")},
+        )
+        self.assertIn("English Valve Item", so_portal_en)
+        self.assertNotIn("صمام عربي للاختبار", so_portal_en)
+
+        po_portal_ar = self.env["ir.qweb"]._render(
+            "purchase.purchase_order_portal_content",
+            {"order": po.with_context(lang=ar_code)},
+        )
+        self.assertIn("صمام عربي للاختبار", po_portal_ar)
+        self.assertNotIn("English Valve Item", po_portal_ar)

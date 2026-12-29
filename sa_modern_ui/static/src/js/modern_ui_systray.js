@@ -170,6 +170,7 @@ export class SaModernUiSystray extends Component {
         onMounted(() => {
             this._applyTheme(this.state.themeId);
             this._applyChatterState();
+            this._syncBrowserLang(this.state.currentLang);
             window.addEventListener("keydown", handleShortcut);
             document.addEventListener("click", handleOutsideClick, true);
         });
@@ -212,6 +213,18 @@ export class SaModernUiSystray extends Component {
         document.body.setAttribute("data-sa-theme", themeId);
     }
 
+    _syncBrowserLang(langCode) {
+        const code = langCode || "en_US";
+        const isRtl = code.toLowerCase().startsWith("ar");
+        if (typeof document !== "undefined") {
+            document.cookie = `frontend_lang=${encodeURIComponent(code)}; path=/; max-age=31536000; SameSite=Lax`;
+            if (document.documentElement) {
+                document.documentElement.setAttribute("lang", code.replace("_", "-"));
+                document.documentElement.setAttribute("dir", isRtl ? "rtl" : "ltr");
+            }
+        }
+    }
+
     _applyChatterState() {
         document.body.classList.toggle("sa-chatter-collapsed", Boolean(this.state.chatterCollapsed));
     }
@@ -237,6 +250,7 @@ export class SaModernUiSystray extends Component {
             if (user.userId) {
                 await this.orm.write("res.users", [user.userId], { lang: lang.code });
             }
+            this._syncBrowserLang(lang.code);
             this.state.currentLang = lang.code;
             browser.location.reload();
         } catch (err) {

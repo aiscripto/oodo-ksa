@@ -66,4 +66,17 @@
             <span t-out="o._get_print_line_description(line)" t-options="{'widget': 'text'}" dir="auto"/>
         </xpath>
     </template>
+
+    <!-- Customer Portal / Preview: render item names in the active selected language -->
+    <template id="sale_order_portal_content_selected_lang" inherit_id="sale.sale_order_portal_content">
+        <xpath expr="//td[@id='product_name']/span[@t-field='line.name']" position="replace">
+            <span t-out="sale_order._get_print_line_description(line)" t-options="{'widget': 'text'}" dir="auto"/>
+        </xpath>
+    </template>
+
+    <template id="purchase_order_portal_content_selected_lang" inherit_id="purchase.purchase_order_portal_content">
+        <xpath expr="//td[@id='product_name']/span[@t-field='line.name']" position="replace">
+            <span t-out="order._get_print_line_description(line)" t-options="{'widget': 'text'}" dir="auto"/>
+        </xpath>
+    </template>
 </odoo>
