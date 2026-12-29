@@ -2167,3 +2167,58 @@ class TestLastPurchaseRate(TransactionCase):
             name_idx = rendered.find("صمام عربي للاختبار") if "صمام عربي للاختبار" in rendered else rendered.find("English Valve Item")
             code_idx = rendered.find("[998877]")
             self.assertTrue(0 <= name_idx < code_idx)
+
+    def test_30_payment_terms_forms_and_prints(self):
+        from lxml import etree
+
+        pt = self.env["account.payment.term"].create({"name": "Net 45 Custom Test"})
+
+        # 1. Verify Payment Terms field is visible in top header on SO/Quotation, PO/RFQ, and Invoice/Bill forms
+        po_arch = self.env["purchase.order"].get_view(view_type="form")["arch"]
+        po_doc = etree.fromstring(po_arch.encode("utf-8"))
+        pt_nodes = po_doc.xpath("//sheet/group[1]//field[@name='payment_term_id']")
+        self.assertTrue(pt_nodes, "payment_term_id should be in Purchase Order header")
+        self.assertFalse(po_doc.xpath("//page[@name='purchase_delivery_invoice']//field[@name='payment_term_id']"))
+
+        so_arch = self.env["sale.order"].get_view(view_type="form")["arch"]
+        self.assertIn('name="payment_term_id"', so_arch)
+        inv_arch = self.env["account.move"].get_view(view_type="form")["arch"]
+        self.assertIn('name="invoice_payment_term_id"', inv_arch)
+
+        # 2. Verify Quotation/SO, PO/RFQ, and Invoice/Bill PDFs render Payment Terms
+        so = self.env["sale.order"].create({
+            "partner_id": self.customer.id,
+            "payment_term_id": pt.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 1.0, "price_unit": 50.0})],
+        })
+        po = self.env["purchase.order"].create({
+            "partner_id": self.vendor_a.id,
+            "payment_term_id": pt.id,
+            "order_line": [(0, 0, {"product_id": self.product.id, "product_qty": 1.0, "price_unit": 30.0})],
+        })
+        inv = self.env["account.move"].create({
+            "move_type": "out_invoice",
+            "partner_id": self.customer.id,
+            "invoice_date": fields.Date.context_today(self.env.user),
+            "invoice_payment_term_id": pt.id,
+            "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 1.0, "price_unit": 50.0})],
+        })
+        bill = self.env["account.move"].create({
+            "move_type": "in_invoice",
+            "partner_id": self.vendor_a.id,
+            "invoice_date": fields.Date.context_today(self.env.user),
+            "invoice_payment_term_id": pt.id,
+            "invoice_line_ids": [(0, 0, {"product_id": self.product.id, "quantity": 1.0, "price_unit": 30.0})],
+        })
+
+        Report = self.env["ir.actions.report"].with_context(lang="en_US")
+        for rep_name, doc_ids in (
+            ("sale.report_saleorder", so.ids),
+            ("purchase.report_purchaseorder", po.ids),
+            ("purchase.report_purchasequotation", po.ids),
+            ("account.report_invoice", inv.ids),
+            ("account.report_invoice", bill.ids),
+        ):
+            html = Report._render_qweb_html(rep_name, doc_ids)[0].decode("utf-8")
+            self.assertIn("Payment Terms", html, msg=rep_name)
+            self.assertIn("Net 45 Custom Test", html, msg=rep_name)

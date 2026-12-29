@@ -51,6 +51,12 @@
                 <attribute name="required">1</attribute>
                 <attribute name="options">{'no_create': True, 'no_clear': True}</attribute>
             </xpath>
+            <xpath expr="//sheet//field[@name='picking_type_id']" position="after">
+                <xpath expr="//page[@name='purchase_delivery_invoice']//field[@name='payment_term_id']" position="move"/>
+            </xpath>
+            <xpath expr="//sheet//field[@name='payment_term_id']" position="attributes">
+                <attribute name="placeholder">Immediate</attribute>
+            </xpath>
             <xpath expr="//field[@name='order_line']" position="after">
                 <div class="d-flex justify-content-end w-100 mt-1 mb-2" name="po_button_below_order_lines">
                     <button string="Discount"

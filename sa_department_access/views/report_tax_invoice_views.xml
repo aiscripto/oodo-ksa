@@ -85,7 +85,7 @@
                                 <span t-else="">Quotation Number</span>
                             </td>
                             <td style="border: 1px solid #333; padding: 4px 6px;" t-out="o._get_invoice_quotation_display()"/>
-                            <td rowspan="4" style="border: 1px solid #333; padding: 4px; text-align: center; vertical-align: middle;">
+                            <td rowspan="5" style="border: 1px solid #333; padding: 4px; text-align: center; vertical-align: middle;">
                                 <img t-if="o._l10n_sa_is_legal() and o.l10n_sa_qr_code_str"
                                      style="width: 108px; height: 108px; display: inline-block;"
                                      t-att-src="'/report/barcode/?barcode_type=%s&amp;value=%s&amp;width=%s&amp;height=%s' % ('QR', quote_plus(o.l10n_sa_qr_code_str), 200, 200)"/>
@@ -111,6 +111,13 @@
                         <tr>
                             <td style="border: 1px solid #333; padding: 4px 6px; font-weight: 700;">Customer Reference</td>
                             <td colspan="4" style="border: 1px solid #333; padding: 4px 6px;" t-out="o._get_invoice_customer_ref_display()"/>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #333; padding: 4px 6px; font-weight: 700;">Payment Terms</td>
+                            <td style="border: 1px solid #333; padding: 4px 6px;" t-out="o.invoice_payment_term_id.name or ''"/>
+                            <td style="border: 1px solid #333; padding: 4px 6px; font-weight: 700; text-align: right;" dir="rtl">شروط الدفع</td>
+                            <td style="border: 1px solid #333; padding: 4px 6px; font-weight: 700;">Due Date</td>
+                            <td style="border: 1px solid #333; padding: 4px 6px;" t-out="o.invoice_date_due.strftime('%Y-%m-%d') if o.invoice_date_due else ''"/>
                         </tr>
                     </tbody>
                 </table>
