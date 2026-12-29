@@ -119,7 +119,13 @@ class AccountMove(models.Model):
         """Return dynamic branch/warehouse or prepared-by user name for footer signature."""
         self.ensure_one()
         orders = self._get_invoice_source_orders()
-        wh_names = list(dict.fromkeys(wh.name for wh in orders.mapped("warehouse_id") if wh and wh.name))
+        if "warehouse_id" in orders._fields:
+            warehouses = orders.mapped("warehouse_id")
+        elif "picking_type_id" in orders._fields:
+            warehouses = orders.mapped("picking_type_id.warehouse_id")
+        else:
+            warehouses = self.env["stock.warehouse"]
+        wh_names = list(dict.fromkeys(wh.name for wh in warehouses if wh and wh.name))
         prep = self._get_prepared_by_name()
         if wh_names and prep:
             return f"{', '.join(wh_names)} - {prep}"
