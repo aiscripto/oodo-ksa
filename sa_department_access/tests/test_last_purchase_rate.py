@@ -1159,6 +1159,15 @@ class TestLastPurchaseRate(TransactionCase):
             m.quantity = m.product_uom_qty
             m.picked = True
         delivery.button_validate()
+        new_move = self.env["stock.move"].new({
+            "picking_id": delivery.id,
+            "product_id": self.product.id,
+            "name": self.product.name,
+            "product_uom": self.product.uom_id.id,
+            "location_id": delivery.location_id.id,
+            "location_dest_id": delivery.location_dest_id.id,
+        })
+        self.assertTrue(new_move.sr_no)
         deliv_html, _ = self.env["ir.actions.report"]._render_qweb_html("stock.action_report_delivery", delivery.ids)
         self.assertIn(b"Sr.#", deliv_html)
         self.assertIn(b"SN-PUMP-001", deliv_html)

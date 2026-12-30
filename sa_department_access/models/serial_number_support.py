@@ -13,6 +13,17 @@ def _assign_line_sr_no(lines, skip_fn=None):
         else:
             counter += 1
             line.sr_no = str(counter)
+    return ordered
+
+
+def _compute_sr_no_for_parent(records, parent_field, lines_field, skip_fn=None):
+    """Compute sr_no across each parent's lines and always assign fallback values for every record in records."""
+    assigned = records.env[records._name]
+    for parent in records.mapped(parent_field):
+        siblings = parent[lines_field] | records.filtered(lambda r: r[parent_field] == parent)
+        assigned |= _assign_line_sr_no(siblings, skip_fn=skip_fn)
+    for rec in (records - assigned):
+        rec.sr_no = "" if (skip_fn and skip_fn(rec)) else "1"
 
 
 def _join_unique_names(names):
@@ -54,14 +65,12 @@ class SaleOrderLineSerial(models.Model):
 
     @api.depends("order_id.order_line", "order_id.order_line.sequence", "display_type")
     def _compute_sr_no(self):
-        orders = self.mapped("order_id")
-        for order in orders:
-            _assign_line_sr_no(
-                order.order_line,
-                skip_fn=lambda l: l.display_type in ("line_section", "line_note"),
-            )
-        for line in self.filtered(lambda l: not l.order_id):
-            line.sr_no = "" if line.display_type in ("line_section", "line_note") else "1"
+        _compute_sr_no_for_parent(
+            self,
+            "order_id",
+            "order_line",
+            skip_fn=lambda l: l.display_type in ("line_section", "line_note"),
+        )
 
     @api.depends("lot_ids", "lot_ids.name", "move_ids.state", "move_ids.lot_ids", "move_ids.lot_ids.name")
     def _compute_serial_no_display(self):
@@ -88,14 +97,12 @@ class PurchaseOrderLineSerial(models.Model):
 
     @api.depends("order_id.order_line", "order_id.order_line.sequence", "display_type")
     def _compute_sr_no(self):
-        orders = self.mapped("order_id")
-        for order in orders:
-            _assign_line_sr_no(
-                order.order_line,
-                skip_fn=lambda l: l.display_type in ("line_section", "line_note"),
-            )
-        for line in self.filtered(lambda l: not l.order_id):
-            line.sr_no = "" if line.display_type in ("line_section", "line_note") else "1"
+        _compute_sr_no_for_parent(
+            self,
+            "order_id",
+            "order_line",
+            skip_fn=lambda l: l.display_type in ("line_section", "line_note"),
+        )
 
     @api.depends("lot_names", "move_ids.state", "move_ids.lot_ids", "move_ids.lot_ids.name", "move_ids.move_line_ids.lot_name")
     def _compute_serial_no_display(self):
@@ -116,14 +123,12 @@ class AccountMoveLineSerial(models.Model):
 
     @api.depends("move_id.invoice_line_ids", "move_id.invoice_line_ids.sequence", "display_type")
     def _compute_sr_no(self):
-        moves = self.mapped("move_id")
-        for move in moves:
-            _assign_line_sr_no(
-                move.invoice_line_ids,
-                skip_fn=lambda l: l.display_type != "product",
-            )
-        for line in self.filtered(lambda l: not l.move_id):
-            line.sr_no = "" if line.display_type != "product" else "1"
+        _compute_sr_no_for_parent(
+            self,
+            "move_id",
+            "invoice_line_ids",
+            skip_fn=lambda l: l.display_type != "product",
+        )
 
     @api.depends(
         "sale_line_ids",
@@ -152,13 +157,15 @@ class StockMoveSerial(models.Model):
         compute="_compute_serial_no_display",
     )
 
-    @api.depends("picking_id.move_ids_without_package", "picking_id.move_ids_without_package.sequence")
+    @api.depends(
+        "picking_id.move_ids_without_package",
+        "picking_id.move_ids_without_package.sequence",
+        "picking_id.move_ids",
+        "picking_id.move_ids.sequence",
+        "sequence",
+    )
     def _compute_sr_no(self):
-        pickings = self.mapped("picking_id")
-        for picking in pickings:
-            _assign_line_sr_no(picking.move_ids_without_package)
-        for move in self.filtered(lambda m: not m.picking_id):
-            move.sr_no = "1"
+        _compute_sr_no_for_parent(self, "picking_id", "move_ids_without_package")
 
     @api.depends("lot_ids", "lot_ids.name", "move_line_ids.lot_id", "move_line_ids.lot_name")
     def _compute_serial_no_display(self):
