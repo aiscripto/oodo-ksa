@@ -261,7 +261,7 @@ class TestLastPurchaseRate(TransactionCase):
             "warehouse_id": warehouse.id,
             "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 2.0, "price_unit": 20.0, "tax_id": [(5, 0, 0)]})],
         })
-        so_multi.action_confirm()
+        so_multi.with_context(skip_auto_validate_delivery=True).action_confirm()
         picking = so_multi.picking_ids[0]
         picking.write({"note": "<p>Handle with care.</p>"})
         move = picking.move_ids[0]
@@ -2222,3 +2222,88 @@ class TestLastPurchaseRate(TransactionCase):
             html = Report._render_qweb_html(rep_name, doc_ids)[0].decode("utf-8")
             self.assertIn("Payment Terms", html, msg=rep_name)
             self.assertIn("Net 45 Custom Test", html, msg=rep_name)
+
+    def test_31_negative_stock_sale_zero_stock(self):
+        wh = self.env["stock.warehouse"].search([("company_id", "=", self.company.id)], limit=1)
+        loc = wh.lot_stock_id
+        zero_prod = self.env["product.product"].create({
+            "name": "Zero Stock Neg Test Item",
+            "is_storable": True,
+            "tracking": "none",
+            "list_price": 25.0,
+        })
+        self.assertAlmostEqual(zero_prod.qty_available, 0.0)
+
+        # 1. Sale of 1 unit at 0 stock auto-validates delivery -> On Hand becomes -1 (0 - 1 = -1)
+        so_zero = self.env["sale.order"].create({
+            "partner_id": self.customer.id,
+            "warehouse_id": wh.id,
+            "order_line": [(0, 0, {
+                "product_id": zero_prod.id,
+                "product_uom_qty": 1.0,
+                "price_unit": 25.0,
+                "tax_id": [(5, 0, 0)],
+            })],
+        })
+        so_zero.action_confirm()
+        self.assertTrue(so_zero.picking_ids)
+        self.assertEqual(so_zero.picking_ids[0].state, "done")
+        zero_prod.invalidate_recordset()
+        self.assertAlmostEqual(zero_prod.with_context(location=loc.id).qty_available, -1.0)
+
+        inv_zero = so_zero._create_invoices()
+        inv_zero.invoice_date = fields.Date.today()
+        inv_zero.action_post()
+        self.assertEqual(inv_zero.state, "posted")
+
+        # 2. Partial stock (2.0 on hand) selling 5.0 -> On Hand becomes -3.0 (2 - 5 = -3)
+        partial_prod = self.env["product.product"].create({
+            "name": "Partial Stock Neg Test Item",
+            "is_storable": True,
+            "tracking": "none",
+            "list_price": 40.0,
+        })
+        self.env["stock.quant"]._update_available_quantity(partial_prod, loc, 2.0)
+        partial_prod.invalidate_recordset()
+        self.assertAlmostEqual(partial_prod.with_context(location=loc.id).qty_available, 2.0)
+
+        so_partial = self.env["sale.order"].create({
+            "partner_id": self.customer.id,
+            "warehouse_id": wh.id,
+            "order_line": [(0, 0, {
+                "product_id": partial_prod.id,
+                "product_uom_qty": 5.0,
+                "price_unit": 40.0,
+                "tax_id": [(5, 0, 0)],
+            })],
+        })
+        so_partial.action_confirm()
+        self.assertEqual(so_partial.picking_ids[0].state, "done")
+        partial_prod.invalidate_recordset()
+        self.assertAlmostEqual(partial_prod.with_context(location=loc.id).qty_available, -3.0)
+
+        # 3. Manual Validate on unvalidated 0-stock Delivery Order auto-fills qty without blocking
+        manual_prod = self.env["product.product"].create({
+            "name": "Manual Validate Zero Stock Item",
+            "is_storable": True,
+            "tracking": "none",
+            "list_price": 15.0,
+        })
+        so_manual = self.env["sale.order"].create({
+            "partner_id": self.customer.id,
+            "warehouse_id": wh.id,
+            "order_line": [(0, 0, {
+                "product_id": manual_prod.id,
+                "product_uom_qty": 1.0,
+                "price_unit": 15.0,
+                "tax_id": [(5, 0, 0)],
+            })],
+        })
+        so_manual.with_context(skip_auto_validate_delivery=True).action_confirm()
+        deliv = so_manual.picking_ids[0]
+        self.assertEqual(deliv.state, "confirmed")
+        self.assertAlmostEqual(deliv.move_ids[0].quantity, 0.0)
+        deliv.button_validate()
+        self.assertEqual(deliv.state, "done")
+        manual_prod.invalidate_recordset()
+        self.assertAlmostEqual(manual_prod.with_context(location=loc.id).qty_available, -1.0)
