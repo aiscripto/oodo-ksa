@@ -824,7 +824,7 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertAlmostEqual(po.order_line[0].product_qty, 1.0)
 
         # 5. Stock Picking scan to verify
-        so.action_confirm()
+        so.with_context(skip_auto_validate_delivery=True).action_confirm()
         picking = so.picking_ids.filtered(lambda p: p.picking_type_code == "outgoing")[:1]
         with Form(picking) as pick_form:
             pick_form._barcode_scanned = prod_auto.barcode
