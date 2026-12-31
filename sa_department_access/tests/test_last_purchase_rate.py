@@ -2316,3 +2316,80 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertEqual(deliv.state, "done")
         manual_prod.invalidate_recordset()
         self.assertAlmostEqual(manual_prod.with_context(location=loc.id).qty_available, -1.0)
+
+    def test_32_one_step_sale_validate(self):
+        from datetime import datetime, timedelta
+        from lxml import etree
+
+        so_arch = self.env["sale.order"].get_view(view_type="form")["arch"]
+        doc = etree.fromstring(so_arch.encode("utf-8"))
+        val_btns = doc.xpath("//header/button[@name='action_validate_sale']")
+        self.assertTrue(val_btns)
+        self.assertEqual(val_btns[0].get("string"), "Validate")
+        date_fields = doc.xpath("//group[@name='order_details']//field[@name='date_order']")
+        self.assertTrue(date_fields)
+        # Ensure at least the quotation/order date field is visible without base.group_no_one
+        self.assertTrue(any(not df.get("groups") for df in date_fields))
+        self.assertIn("posted_invoice_id", so_arch)
+        self.assertIn("action_print_sale_invoice", so_arch)
+
+        wh = self.env["stock.warehouse"].search([("company_id", "=", self.company.id)], limit=1)
+        loc = wh.lot_stock_id
+        cust = self.env["res.partner"].create({
+            "name": "One Step Sale Customer",
+            "customer_rank": 1,
+            "is_customer": True,
+        })
+        pt = self.env["account.payment.term"].create({
+            "name": "One Step Net 30",
+            "line_ids": [(0, 0, {"value": "percent", "value_amount": 100.0, "nb_days": 30})],
+        })
+        sale_tax_15 = self.env["account.tax"].search(
+            [("company_id", "=", self.company.id), ("type_tax_use", "=", "sale"), ("amount", "=", 15.0)],
+            limit=1,
+        )
+        prod = self.env["product.product"].create({
+            "name": "One Step Sale Product",
+            "is_storable": True,
+            "tracking": "none",
+            "list_price": 100.0,
+        })
+        prev_credit = cust.with_company(self.company).credit
+        target_dt = datetime.now().replace(microsecond=0) - timedelta(days=2)
+        expected_inv_date = fields.Date.context_today(self.env.user, timestamp=target_dt)
+
+        so = self.env["sale.order"].create({
+            "partner_id": cust.id,
+            "warehouse_id": wh.id,
+            "date_order": target_dt,
+            "payment_term_id": pt.id,
+            "order_line": [(0, 0, {
+                "product_id": prod.id,
+                "product_uom_qty": 2.0,
+                "price_unit": 100.0,
+                "tax_id": [(6, 0, sale_tax_15.ids)] if sale_tax_15 else [(5, 0, 0)],
+            })],
+        })
+        so.action_validate_sale()
+
+        self.assertEqual(so.state, "sale")
+        self.assertEqual(so.picking_ids[0].state, "done")
+        prod.invalidate_recordset()
+        self.assertAlmostEqual(prod.with_context(location=loc.id).qty_available, -2.0)
+
+        inv = so.posted_invoice_id
+        self.assertTrue(inv)
+        self.assertEqual(inv.state, "posted")
+        self.assertEqual(inv.invoice_date, expected_inv_date)
+        self.assertEqual(inv.invoice_payment_term_id, pt)
+        self.assertEqual(so.invoice_status, "invoiced")
+        expected_total = 230.0 if sale_tax_15 else 200.0
+        self.assertAlmostEqual(inv.amount_total, expected_total, places=2)
+        # Verify accounting receivable ledger updated immediately
+        cust.invalidate_recordset()
+        self.assertAlmostEqual(cust.with_company(self.company).credit - prev_credit, expected_total, places=2)
+        receivable_lines = inv.line_ids.filtered(lambda l: l.account_id.account_type == "asset_receivable")
+        self.assertAlmostEqual(sum(receivable_lines.mapped("debit")), expected_total, places=2)
+
+        print_act = so.action_print_sale_invoice()
+        self.assertEqual(print_act.get("report_name"), "account.report_invoice")

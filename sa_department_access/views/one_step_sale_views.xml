@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sale_order_form_one_step_validate" model="ir.ui.view">
+        <field name="name">sale.order.form.one.step.validate</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@id='send_by_email_primary']" position="attributes">
+                <attribute name="class">btn-secondary</attribute>
+            </xpath>
+            <xpath expr="//header/button[@id='action_confirm']" position="before">
+                <button name="action_validate_sale"
+                        id="action_validate_sale"
+                        string="Validate"
+                        type="object"
+                        class="btn-primary"
+                        data-hotkey="q"
+                        invisible="state not in ('draft', 'sent')"/>
+                <button name="action_print_sale_invoice"
+                        id="action_print_sale_invoice"
+                        string="Print Invoice"
+                        type="object"
+                        class="btn-primary"
+                        invisible="state != 'sale' or not posted_invoice_id"/>
+            </xpath>
+            <xpath expr="//header/button[@id='action_confirm']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_confirm' and not(@id='action_confirm')]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//group[@name='order_details']//div[@groups='base.group_no_one']/label[@for='date_order']" position="attributes">
+                <attribute name="string">Date</attribute>
+            </xpath>
+            <xpath expr="//group[@name='order_details']//div[@groups='base.group_no_one']" position="attributes">
+                <attribute name="groups"/>
+            </xpath>
+            <xpath expr="//group[@name='order_details']//field[@name='date_order'][@groups='base.group_no_one']" position="attributes">
+                <attribute name="groups"/>
+            </xpath>
+            <xpath expr="//group[@name='order_details']//field[@name='payment_term_id']" position="after">
+                <field name="posted_invoice_id" invisible="not posted_invoice_id" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -64,7 +64,11 @@ class SaleOrder(models.Model):
     def _prepare_invoice(self):
         invoice_vals = super()._prepare_invoice()
         if not invoice_vals.get("invoice_date"):
-            invoice_vals["invoice_date"] = fields.Date.context_today(self)
+            invoice_vals["invoice_date"] = (
+                fields.Date.context_today(self, timestamp=self.date_order)
+                if self.date_order
+                else fields.Date.context_today(self)
+            )
         return invoice_vals
 
     @api.onchange("partner_shipping_id")

@@ -19,3 +19,4 @@ from . import product_auto_translate
 from . import purchase_order
 from . import report_lang
 from . import negative_stock_sale
+from . import one_step_sale
