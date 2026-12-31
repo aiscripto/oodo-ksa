@@ -6,11 +6,32 @@ from odoo.tools import float_compare
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
+    is_direct_sale = fields.Boolean(
+        string="Direct Sale",
+        default=False,
+        copy=False,
+        help="Opened directly from Sales without Quotation stages.",
+    )
+    direct_sale_stage = fields.Selection(
+        [("draft", "Draft"), ("sale", "Completed"), ("cancel", "Cancelled")],
+        string="Sale Stage",
+        compute="_compute_direct_sale_stage",
+    )
     posted_invoice_id = fields.Many2one(
         "account.move",
         string="Tax Invoice",
         compute="_compute_posted_invoice_id",
     )
+
+    @api.depends("state")
+    def _compute_direct_sale_stage(self):
+        for order in self:
+            if order.state == "sale":
+                order.direct_sale_stage = "sale"
+            elif order.state == "cancel":
+                order.direct_sale_stage = "cancel"
+            else:
+                order.direct_sale_stage = "draft"
 
     @api.depends("invoice_ids", "invoice_ids.state", "invoice_ids.move_type")
     def _compute_posted_invoice_id(self):

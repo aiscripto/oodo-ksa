@@ -8,6 +8,13 @@
         <field name="arch" type="xml">
             <xpath expr="//header/button[@id='send_by_email_primary']" position="attributes">
                 <attribute name="class">btn-secondary</attribute>
+                <attribute name="invisible">state != 'draft' or is_direct_sale</attribute>
+            </xpath>
+            <xpath expr="//header/button[@id='send_by_email']" position="attributes">
+                <attribute name="invisible">state not in ('sent', 'sale') or (is_direct_sale and state != 'sale')</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_preview_sale_order']" position="attributes">
+                <attribute name="invisible">is_direct_sale and state != 'sale'</attribute>
             </xpath>
             <xpath expr="//header/button[@id='action_confirm']" position="before">
                 <button name="action_validate_sale"
@@ -30,6 +37,18 @@
             <xpath expr="//header/button[@name='action_confirm' and not(@id='action_confirm')]" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
+            <xpath expr="//header/field[@name='state']" position="attributes">
+                <attribute name="invisible">is_direct_sale</attribute>
+            </xpath>
+            <xpath expr="//header/field[@name='state']" position="after">
+                <field name="direct_sale_stage"
+                       widget="statusbar"
+                       statusbar_visible="draft,sale"
+                       invisible="not is_direct_sale"/>
+            </xpath>
+            <xpath expr="//group[@name='order_details']//field[@name='validity_date']" position="attributes">
+                <attribute name="invisible">state == 'sale' or is_direct_sale</attribute>
+            </xpath>
             <xpath expr="//group[@name='order_details']//div[@groups='base.group_no_one']/label[@for='date_order']" position="attributes">
                 <attribute name="string">Date</attribute>
             </xpath>
@@ -40,8 +59,25 @@
                 <attribute name="groups"/>
             </xpath>
             <xpath expr="//group[@name='order_details']//field[@name='payment_term_id']" position="after">
+                <field name="is_direct_sale" invisible="1"/>
                 <field name="posted_invoice_id" invisible="not posted_invoice_id" readonly="1"/>
             </xpath>
         </field>
+    </record>
+
+    <!-- Make Sales (Direct Sale) the default landing view; Quotations remain optional -->
+    <record id="sale.action_orders" model="ir.actions.act_window">
+        <field name="name">Sales</field>
+        <field name="context">{'default_is_direct_sale': True}</field>
+        <field name="domain">['|', ('state', 'not in', ('draft', 'sent', 'cancel')), ('is_direct_sale', '=', True)]</field>
+    </record>
+
+    <record id="sale.menu_sale_order" model="ir.ui.menu">
+        <field name="name">Sales</field>
+        <field name="sequence">5</field>
+    </record>
+
+    <record id="sale.menu_sale_quotations" model="ir.ui.menu">
+        <field name="sequence">20</field>
     </record>
 </odoo>

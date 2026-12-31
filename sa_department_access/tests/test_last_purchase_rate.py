@@ -2332,6 +2332,15 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertTrue(any(not df.get("groups") for df in date_fields))
         self.assertIn("posted_invoice_id", so_arch)
         self.assertIn("action_print_sale_invoice", so_arch)
+        self.assertIn("direct_sale_stage", so_arch)
+        self.assertIn("is_direct_sale", so_arch)
+
+        menu_sales = self.env.ref("sale.menu_sale_order")
+        menu_quotes = self.env.ref("sale.menu_sale_quotations")
+        self.assertLess(menu_sales.sequence, menu_quotes.sequence)
+        act_orders = self.env.ref("sale.action_orders")
+        self.assertIn("default_is_direct_sale", act_orders.context or "")
+        self.assertIn("is_direct_sale", act_orders.domain or "")
 
         wh = self.env["stock.warehouse"].search([("company_id", "=", self.company.id)], limit=1)
         loc = wh.lot_stock_id
