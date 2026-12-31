@@ -2392,4 +2392,4 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertAlmostEqual(sum(receivable_lines.mapped("debit")), expected_total, places=2)
 
         print_act = so.action_print_sale_invoice()
-        self.assertEqual(print_act.get("report_name"), "account.report_invoice")
+        self.assertEqual(print_act.get("report_name"), "account.report_invoice_with_payments")
