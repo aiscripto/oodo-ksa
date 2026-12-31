@@ -24,8 +24,13 @@ class SaleOrder(models.Model):
         """One-step sale: confirm SO, auto-deliver stock, create & post Customer Invoice."""
         self.check_access("write")
         to_confirm = self.filtered(lambda o: o.state in ("draft", "sent"))
+        selected_dates = {o.id: o.date_order for o in to_confirm if o.date_order}
         if to_confirm:
             to_confirm.with_context(validate_analytic=True).action_confirm()
+            for order in to_confirm:
+                chosen_dt = selected_dates.get(order.id)
+                if chosen_dt and order.date_order != chosen_dt:
+                    order.sudo().write({"date_order": chosen_dt})
 
         for order in self.filtered(lambda o: o.state == "sale"):
             inv_order = order.with_company(order.company_id).sudo()
