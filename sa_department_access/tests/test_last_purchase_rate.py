@@ -2372,8 +2372,8 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertIn(tmpl, self.env["product.template"].with_context(lang="en_US").search([("display_name", "ilike", "ثنائية")]))
         self.assertIn(prod, self.env["product.product"].with_context(lang=ar_code).search([("name", "ilike", "Test Brush")]))
 
-        # Cross-language search still appends [On Hand: ...] stock tag when requested
+        # Cross-language search still appends [Stock: ...] tag when requested
         with_stock = self.env["product.product"].with_context(
             lang="en_US", show_stock_in_hand=True, stock_company_id=self.company.id
         ).name_search("فرشة فحص")
-        self.assertTrue(any(r[0] == prod.id and "[On Hand:" in r[1] for r in with_stock))
+        self.assertTrue(any(r[0] == prod.id and "[Stock:" in r[1] for r in with_stock))
