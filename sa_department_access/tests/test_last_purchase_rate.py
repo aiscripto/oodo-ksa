@@ -2177,6 +2177,26 @@ class TestLastPurchaseRate(TransactionCase):
             code_idx = rendered.find("[998877]")
             self.assertTrue(0 <= name_idx < code_idx)
 
+        # Item names preserve natural reading direction: Arabic -> RTL, English -> LTR
+        from odoo.addons.sa_department_access.models.report_lang import detect_text_direction
+
+        self.assertEqual(detect_text_direction("صمام عربي للاختبار"), "rtl")
+        self.assertEqual(detect_text_direction("English Valve Item"), "ltr")
+        self.assertEqual(detect_text_direction("Dr. Fixt PU Sealant فاصل تمدد"), "ltr")
+        self.assertEqual(detect_text_direction("120 صنفرة قماش"), "rtl")
+
+        self.assertIn('dir="rtl"', so_portal_ar)
+        self.assertIn("direction: rtl", so_portal_ar)
+        self.assertIn("text-align: right", so_portal_ar)
+        self.assertIn('dir="ltr"', so_portal_en)
+        self.assertIn("direction: ltr", so_portal_en)
+        self.assertIn("text-align: left", so_portal_en)
+
+        pt_form_arch = self.env["product.template"].get_view(view_type="form")["arch"]
+        pt_list_arch = self.env["product.template"].get_view(view_type="list")["arch"]
+        self.assertIn("sa_product_name_bidi", pt_form_arch)
+        self.assertIn("sa_product_name_bidi", pt_list_arch)
+
     def test_30_payment_terms_forms_and_prints(self):
         from lxml import etree
 

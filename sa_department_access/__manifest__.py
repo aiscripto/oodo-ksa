@@ -43,6 +43,7 @@
             "sa_department_access/static/src/product_duplicate_check/**/*",
             "sa_department_access/static/src/serial_numbers/**/*",
             "sa_department_access/static/src/many2one_no_clear/**/*",
+            "sa_department_access/static/src/bidi_item_names/**/*",
         ],
     },
     "installable": True,
