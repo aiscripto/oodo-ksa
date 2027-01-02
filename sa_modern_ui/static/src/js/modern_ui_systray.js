@@ -2,6 +2,7 @@
 
 import { Component, onMounted, onWillStart, onWillUnmount, useRef, useState } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
+import { rpc } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
 import { session } from "@web/session";
 import { user } from "@web/core/user";
@@ -249,6 +250,9 @@ export class SaModernUiSystray extends Component {
         try {
             if (user.userId) {
                 await this.orm.write("res.users", [user.userId], { lang: lang.code });
+                // Refresh server session context before reloading so Odoo immediately
+                // serves the matching RTL (Arabic) or LTR (English) CSS bundle.
+                await rpc("/web/session/get_session_info");
             }
             this._syncBrowserLang(lang.code);
             this.state.currentLang = lang.code;
