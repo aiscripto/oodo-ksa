@@ -119,7 +119,7 @@ export class SaModernUiSystray extends Component {
             } catch {
                 this.state.langs = [
                     { code: "en_US", name: "English (US)", direction: "ltr" },
-                    { code: "ar_001", name: "Arabic / الْعَرَبيّة", direction: "ltr" },
+                    { code: "ar_001", name: "Arabic / الْعَرَبيّة", direction: "rtl" },
                 ];
             }
 
@@ -197,7 +197,7 @@ export class SaModernUiSystray extends Component {
         }
         return [
             { code: "en_US", name: "English (US)", direction: "ltr" },
-            { code: "ar_001", name: "Arabic / الْعَرَبيّة", direction: "ltr" },
+            { code: "ar_001", name: "Arabic / الْعَرَبيّة", direction: "rtl" },
         ];
     }
 
@@ -215,12 +215,12 @@ export class SaModernUiSystray extends Component {
 
     _syncBrowserLang(langCode) {
         const code = langCode || "en_US";
+        const isRtl = code.toLowerCase().startsWith("ar");
         if (typeof document !== "undefined") {
             document.cookie = `frontend_lang=${encodeURIComponent(code)}; path=/; max-age=31536000; SameSite=Lax`;
             if (document.documentElement) {
                 document.documentElement.setAttribute("lang", code.replace("_", "-"));
-                // Keep all module layouts LTR; only item names switch RTL/LTR via bidi_item_names
-                document.documentElement.setAttribute("dir", "ltr");
+                document.documentElement.setAttribute("dir", isRtl ? "rtl" : "ltr");
             }
         }
     }
