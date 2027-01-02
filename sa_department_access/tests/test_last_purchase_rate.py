@@ -2336,3 +2336,44 @@ class TestLastPurchaseRate(TransactionCase):
         self.assertEqual(deliv.state, "done")
         manual_prod.invalidate_recordset()
         self.assertAlmostEqual(manual_prod.with_context(location=loc.id).qty_available, -1.0)
+
+    def test_33_bilingual_product_search(self):
+        ar_lang = self.env["res.lang"].with_context(active_test=False).search([("code", "like", "ar%")], limit=1)
+        if ar_lang and not ar_lang.active:
+            self.env["res.lang"]._activate_lang(ar_lang.code)
+        ar_code = ar_lang.code if ar_lang else "ar_001"
+
+        tmpl = self.env["product.template"].with_context(sa_skip_auto_translate=True).create({
+            "name": "Bilingual Search Test Brush",
+            "default_code": "889911",
+            "barcode": "889911",
+            "type": "consu",
+            "is_storable": True,
+        })
+        tmpl.with_context(sa_skip_auto_translate=True).update_field_translations(
+            "name",
+            {"en_US": "Bilingual Search Test Brush", ar_code: "فرشة فحص ثنائية اللغة"},
+        )
+        prod = tmpl.product_variant_id
+
+        # In English UI, search Arabic (including normalized ة -> ه spelling)
+        en_pt_hits = self.env["product.template"].with_context(lang="en_US").name_search("فرشه فحص")
+        self.assertTrue(any(r[0] == tmpl.id and "Bilingual Search Test Brush" in r[1] for r in en_pt_hits))
+        en_pp_hits = self.env["product.product"].with_context(lang="en_US").name_search("فرشه فحص")
+        self.assertTrue(any(r[0] == prod.id and "Bilingual Search Test Brush" in r[1] for r in en_pp_hits))
+
+        # In Arabic UI, search English (case-insensitive)
+        ar_pt_hits = self.env["product.template"].with_context(lang=ar_code).name_search("bilingual search")
+        self.assertTrue(any(r[0] == tmpl.id and "فرشة فحص ثنائية اللغة" in r[1] for r in ar_pt_hits))
+        ar_pp_hits = self.env["product.product"].with_context(lang=ar_code).name_search("bilingual search")
+        self.assertTrue(any(r[0] == prod.id and "فرشة فحص ثنائية اللغة" in r[1] for r in ar_pp_hits))
+
+        # Search bar domain search across display_name / name works in both languages
+        self.assertIn(tmpl, self.env["product.template"].with_context(lang="en_US").search([("display_name", "ilike", "ثنائية")]))
+        self.assertIn(prod, self.env["product.product"].with_context(lang=ar_code).search([("name", "ilike", "Test Brush")]))
+
+        # Cross-language search still appends [On Hand: ...] stock tag when requested
+        with_stock = self.env["product.product"].with_context(
+            lang="en_US", show_stock_in_hand=True, stock_company_id=self.company.id
+        ).name_search("فرشة فحص")
+        self.assertTrue(any(r[0] == prod.id and "[On Hand:" in r[1] for r in with_stock))
