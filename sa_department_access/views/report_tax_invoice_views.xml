@@ -275,12 +275,14 @@
                                     </td>
                                 </t>
                                 <t t-if="line.display_type == 'line_section'">
-                                    <td colspan="9" style="border: 1px solid #333; padding: 4px 6px; background-color: #f8f9fa;">
+                                    <t t-set="sec_dir" t-value="o._get_text_direction(line.name)"/>
+                                    <td colspan="9" t-att-dir="sec_dir" t-attf-style="border: 1px solid #333; padding: 4px 6px; background-color: #f8f9fa; direction: {{ sec_dir }}; text-align: {{ 'right' if sec_dir == 'rtl' else 'left' }}; unicode-bidi: plaintext;">
                                         <span t-field="line.name" t-options="{'widget': 'text'}"/>
                                     </td>
                                 </t>
                                 <t t-if="line.display_type == 'line_note'">
-                                    <td colspan="9" style="border: 1px solid #333; padding: 4px 6px;">
+                                    <t t-set="note_dir" t-value="o._get_text_direction(line.name)"/>
+                                    <td colspan="9" t-att-dir="note_dir" t-attf-style="border: 1px solid #333; padding: 4px 6px; direction: {{ note_dir }}; text-align: {{ 'right' if note_dir == 'rtl' else 'left' }}; unicode-bidi: plaintext;">
                                         <span t-field="line.name" t-options="{'widget': 'text'}"/>
                                     </td>
                                 </t>

@@ -3,6 +3,28 @@ import re
 from odoo import models
 
 _LEADING_CODE_RE = re.compile(r"^\[([^\]]+)\]\s*(.+)$")
+_ARABIC_STRONG_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
+_LATIN_STRONG_RE = re.compile(r"[A-Za-z]")
+
+
+def detect_text_direction(text):
+    """Return 'rtl' if the first strong letter is Arabic, else 'ltr'."""
+    for ch in (text or ""):
+        if _ARABIC_STRONG_RE.match(ch):
+            return "rtl"
+        if _LATIN_STRONG_RE.match(ch):
+            return "ltr"
+    return "ltr"
+
+
+def _make_print_parts(name, code="", extra=""):
+    return {
+        "name": name,
+        "code": code,
+        "extra": extra,
+        "dir": detect_text_direction(name),
+        "extra_dir": detect_text_direction(extra),
+    }
 
 
 def get_selected_print_lang(record):
@@ -33,11 +55,11 @@ def get_print_product_parts(record, product, raw_name="", is_discount=False):
         m = _LEADING_CODE_RE.match(raw.splitlines()[0].strip()) if raw else None
         if m:
             extra = "\n".join(p for p in raw.splitlines()[1:] if p.strip())
-            return {"name": m.group(2).strip(), "code": m.group(1).strip(), "extra": extra}
-        return {"name": raw, "code": "", "extra": ""}
+            return _make_print_parts(m.group(2).strip(), m.group(1).strip(), extra)
+        return _make_print_parts(raw)
 
     if is_discount:
-        return {"name": raw, "code": "", "extra": ""}
+        return _make_print_parts(raw)
 
     product_t = product.with_context(lang=lang)
     code = (product_t.default_code or "").strip()
@@ -45,9 +67,9 @@ def get_print_product_parts(record, product, raw_name="", is_discount=False):
     clean_display = _strip_leading_code(display_name, code) or (product_t.name or "").strip()
 
     if not display_name:
-        return {"name": raw, "code": code, "extra": ""}
+        return _make_print_parts(raw, code)
     if not raw:
-        return {"name": clean_display, "code": code, "extra": ""}
+        return _make_print_parts(clean_display, code)
 
     lines = raw.splitlines()
     first_line = lines[0].strip()
@@ -69,12 +91,12 @@ def get_print_product_parts(record, product, raw_name="", is_discount=False):
     code_prefix = f"[{code}]" if code else False
     is_product_snapshot = (first_line in known_titles) or bool(code_prefix and first_line.startswith(code_prefix))
     if is_product_snapshot:
-        return {"name": clean_display, "code": code, "extra": extra_lines}
+        return _make_print_parts(clean_display, code, extra_lines)
 
     m = _LEADING_CODE_RE.match(first_line)
     if m:
-        return {"name": m.group(2).strip(), "code": m.group(1).strip(), "extra": extra_lines}
-    return {"name": first_line, "code": code, "extra": extra_lines}
+        return _make_print_parts(m.group(2).strip(), m.group(1).strip(), extra_lines)
+    return _make_print_parts(first_line, code, extra_lines)
 
 
 def get_print_line_parts(record, line):
@@ -146,6 +168,9 @@ class AccountMove(models.Model):
 
     def _get_print_line_description(self, line):
         return get_print_line_description(self, line)
+
+    def _get_text_direction(self, text):
+        return detect_text_direction(text)
 
 
 class StockPicking(models.Model):

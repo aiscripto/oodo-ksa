@@ -7,7 +7,7 @@
             <list js_class="product_list_catalog" create="0" delete="0" duplicate="0">
                 <field name="id" column_invisible="True"/>
                 <field name="default_code"/>
-                <field name="display_name" string="Product"/>
+                <field name="display_name" string="Product" class="sa_product_name_bidi"/>
                 <field name="uom_id" string="Unit"/>
             </list>
         </field>

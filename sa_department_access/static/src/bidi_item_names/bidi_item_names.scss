@@ -1,0 +1,37 @@
+/*rtl:begin:ignore*/
+/* Keep per-item natural reading direction regardless of UI RTL/LTR setting:
+   Arabic item names -> RTL (right-aligned), English item names -> LTR (left-aligned). */
+.sa_bidi_item,
+.sa_product_name_bidi,
+.sa_prod_dup_name {
+    unicode-bidi: plaintext;
+}
+
+.sa_bidi_item[data-sa-bidi="rtl"],
+.sa_bidi_item input[data-sa-bidi="rtl"],
+.sa_bidi_item textarea[data-sa-bidi="rtl"],
+.sa_bidi_item a[data-sa-bidi="rtl"],
+.sa_bidi_item span[data-sa-bidi="rtl"],
+.sa_product_name_bidi[data-sa-bidi="rtl"],
+.sa_product_name_bidi input[data-sa-bidi="rtl"],
+.sa_product_name_bidi textarea[data-sa-bidi="rtl"],
+.sa_prod_dup_name[data-sa-bidi="rtl"] {
+    direction: rtl !important;
+    text-align: right !important;
+    unicode-bidi: plaintext !important;
+}
+
+.sa_bidi_item[data-sa-bidi="ltr"],
+.sa_bidi_item input[data-sa-bidi="ltr"],
+.sa_bidi_item textarea[data-sa-bidi="ltr"],
+.sa_bidi_item a[data-sa-bidi="ltr"],
+.sa_bidi_item span[data-sa-bidi="ltr"],
+.sa_product_name_bidi[data-sa-bidi="ltr"],
+.sa_product_name_bidi input[data-sa-bidi="ltr"],
+.sa_product_name_bidi textarea[data-sa-bidi="ltr"],
+.sa_prod_dup_name[data-sa-bidi="ltr"] {
+    direction: ltr !important;
+    text-align: left !important;
+    unicode-bidi: plaintext !important;
+}
+/*rtl:end:ignore*/

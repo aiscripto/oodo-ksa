@@ -38,7 +38,7 @@
                                       t-att-class="'type-' + item.match_type"
                                       t-esc="badgeLabel(item.match_type)"/>
                                 <span t-if="item.default_code" class="sa_prod_dup_code" t-esc="'[' + item.default_code + ']'"/>
-                                <span class="sa_prod_dup_name" t-esc="item.name"/>
+                                <span class="sa_prod_dup_name" t-esc="item.name" dir="auto"/>
                                 <span t-if="!item.active" class="sa_prod_dup_archived">Archived</span>
                             </div>
                             <div class="sa_prod_dup_item_meta">

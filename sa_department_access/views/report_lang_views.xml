@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Reusable print/portal description renderer: keeps [item code] strictly on the right side -->
+    <!-- Reusable print/portal description renderer: keeps [item code] strictly on the right side,
+         and aligns Arabic item names RTL and English item names LTR regardless of UI language -->
     <template id="sa_print_line_description">
+        <t t-set="sa_dir" t-value="parts.get('dir') or 'ltr'"/>
+        <t t-set="sa_align" t-value="'right' if sa_dir == 'rtl' else 'left'"/>
+        <t t-set="sa_extra_dir" t-value="parts.get('extra_dir') or sa_dir"/>
+        <t t-set="sa_extra_align" t-value="'right' if sa_extra_dir == 'rtl' else 'left'"/>
         <t t-if="parts.get('code')">
             <table class="sa_print_line_table"
                    style="width: 100%; border-collapse: collapse; border: 0 !important; margin: 0 !important; padding: 0 !important; direction: ltr; background: transparent !important;">
                 <tr style="border: 0 !important; background: transparent !important;">
-                    <td style="border: 0 !important; padding: 0 !important; vertical-align: top; text-align: start; background: transparent !important;" dir="auto">
-                        <span t-out="parts['name']" t-options="{'widget': 'text'}"/>
+                    <td t-att-dir="sa_dir"
+                        t-attf-style="border: 0 !important; padding: 0 !important; vertical-align: top; text-align: {{ sa_align }} !important; direction: {{ sa_dir }} !important; unicode-bidi: plaintext; background: transparent !important;">
+                        <span t-out="parts['name']" t-options="{'widget': 'text'}" t-att-dir="sa_dir" t-attf-style="display: block; text-align: {{ sa_align }} !important; direction: {{ sa_dir }} !important; unicode-bidi: plaintext;"/>
                     </td>
                     <td style="border: 0 !important; padding: 0 0 0 8px !important; vertical-align: top; text-align: right; white-space: nowrap; width: 1%; direction: ltr; background: transparent !important;">
                         <span>[<t t-out="parts['code']"/>]</span>
@@ -16,9 +22,9 @@
             </table>
         </t>
         <t t-else="">
-            <span t-out="parts['name']" t-options="{'widget': 'text'}" dir="auto"/>
+            <span t-out="parts['name']" t-options="{'widget': 'text'}" t-att-dir="sa_dir" t-attf-style="display: block; text-align: {{ sa_align }} !important; direction: {{ sa_dir }} !important; unicode-bidi: plaintext;"/>
         </t>
-        <div t-if="parts.get('extra')" style="font-size: 0.9em;" dir="auto">
+        <div t-if="parts.get('extra')" t-att-dir="sa_extra_dir" t-attf-style="font-size: 0.9em; text-align: {{ sa_extra_align }} !important; direction: {{ sa_extra_dir }} !important; unicode-bidi: plaintext;">
             <span t-out="parts['extra']" t-options="{'widget': 'text'}"/>
         </div>
     </template>
